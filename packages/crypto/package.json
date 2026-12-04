@@ -1,0 +1,36 @@
+{
+  "name": "@memory-journal/crypto",
+  "version": "0.1.0",
+  "description": "Shared encryption and file format for Memory Journal (phone, website, server).",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "SPEC.md",
+    "test/vectors.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "vectors": "node --experimental-strip-types test/make-vectors.ts"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.4.0",
+    "@noble/hashes": "2.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "hash-wasm": "4.13.0",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
+  }
+}

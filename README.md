@@ -13,7 +13,7 @@ apps/
   server/   Node.js (Express) API + static recall site, Cloud Run  ← next
   web/      Recall website (decrypts in the browser)  ← next
 packages/
-  crypto/   Shared encryption spec (AES-256-GCM, passphrase-wrapped key)  ← next
+  crypto/   Shared encryption spec + reference implementation  ← built (SPEC.md)
 ```
 
 ## What works in the app (v0.1)
@@ -60,8 +60,8 @@ npx eas-cli@latest build --profile development --platform android
 
 ## Next slices
 
-1. `packages/crypto`: passphrase → Argon2id key wrap, AES-256-GCM entry files.
-2. Drive sync: `drive.file` scope, upload queue after each entry, daily catch-up.
+1. ~~`packages/crypto`~~ done: Argon2id key bundle with a printable recovery code, AES-256-GCM `.mj` files, manifest with rollback protection. See [`packages/crypto/SPEC.md`](packages/crypto/SPEC.md).
+2. Passphrase setup in the app, then Drive sync: `drive.file` scope, upload queue after each entry, daily catch-up.
 3. Vector search: MiniLM via ONNX Runtime + sqlite-vec, embed when charging.
 4. App PIN fallback (wipe local key after 10 wrong tries).
 5. `apps/server` on Cloud Run and `apps/web` recall site.

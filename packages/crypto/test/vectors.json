@@ -1,0 +1,113 @@
+{
+  "spec": "Memory Journal encryption v1 (packages/crypto/SPEC.md). Random values come from SHA-256(label || u32 counter); see test/vectors-lib.ts.",
+  "data_key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "file_key_hex": "f8c8aa46fb4b19556e988d56c6d4c97116f88268bcb3cd05175064d50320f7b7",
+  "key_id": "46eb2e478cbfcc52",
+  "argon2id": [
+    {
+      "passphrase": "Café luchi at 7, ammu said yes",
+      "kdf": {
+        "alg": "argon2id",
+        "v": 19,
+        "m": 256,
+        "t": 2,
+        "p": 1,
+        "salt": "F5kOzZBhh69JZz3qJySA-g"
+      },
+      "kek_hex": "a7918a0b6b4e611451bba4c8e83b18a7cec9a01a062c24041f8e4821c2c8f89c"
+    },
+    {
+      "passphrase": "Café luchi at 7, ammu said yes",
+      "kdf": {
+        "alg": "argon2id",
+        "v": 19,
+        "m": 65536,
+        "t": 3,
+        "p": 1,
+        "salt": "IXhVC9KDluchfNN_9Ivtug"
+      },
+      "kek_hex": "54d1c72cc431edd7168560d295183ed60ae072d29f8010b15f4a1597bb441c36"
+    }
+  ],
+  "recovery": {
+    "secret_hex": "bc009fb13780b59bba53d019930cd0e88d1405fd",
+    "code": "QG09-ZC9Q-G2TS-QEJK-T0CS-636G-X26H-81FX-MEM1"
+  },
+  "key_bundle": {
+    "v": 1,
+    "type": "mj-key-bundle",
+    "key_id": "46eb2e478cbfcc52",
+    "created_at": 1796342400000,
+    "slots": [
+      {
+        "kind": "passphrase",
+        "kdf": {
+          "alg": "argon2id",
+          "v": 19,
+          "m": 256,
+          "t": 2,
+          "p": 1,
+          "salt": "ebboDTUhfmOCXP1jwq_FgQ"
+        },
+        "nonce": "ZfKeN1QQZ-1b7ZS9",
+        "ct": "MLFIWiBipjIccS_5fqXVpFfygbjFgkkmQIXtZ3SznJMud4gMTa7q7mBH7eDgJLvT"
+      },
+      {
+        "kind": "recovery",
+        "salt": "vY3AVxjhPToVX9gt9uFC7w",
+        "nonce": "dseEPXkd_I4QuV9z",
+        "ct": "Q6wCW0dDmEucxe2kBuCIB4tZ6QqGq4YNeCprazY0DIt8zmH6vDvs7QxbCv650BYo"
+      }
+    ]
+  },
+  "entry": {
+    "record": {
+      "id": "6f1c2a9e-4b7d-4e2a-9c3f-1a2b3c4d5e6f",
+      "rev": 1,
+      "updated_at": 1796342400000,
+      "entry": {
+        "id": "6f1c2a9e-4b7d-4e2a-9c3f-1a2b3c4d5e6f",
+        "date": "2026-12-04",
+        "mood": "Tired but fine.",
+        "summary": "Shipped the auth fix; luchi for dinner.",
+        "food": [
+          "luchi",
+          "alur dom",
+          "mishti doi"
+        ],
+        "people": [
+          "Ammu"
+        ],
+        "places": [],
+        "work": "Shipped the auth fix",
+        "events": [],
+        "remember": [
+          "Renew passport"
+        ],
+        "tags": [
+          "work",
+          "food"
+        ],
+        "raw_transcript": "Q: Food?\nA: Luchi, alur dom and some mishti doi",
+        "filed_by": "rules",
+        "created_at": 1796342400000
+      }
+    },
+    "file_hex": "4d4a01011573738437f00c57a2cf575761c5000e93e651372a88b0d86871a6db6e3f4920b6e3e2c8047959a9570f91e74180c95047dcbdfa752fc46fea0af48073c928d78c636e0b8f32ced4bd46277461fb6b8ee4a29a79612f8bde71b9b99850a3a84abeec861ed31ba97d9f7cfc98badfdac48fc69652254c96a5da582a45b5a34ad970a3dfde790f782eb0aefff9385b5d4da5ba8575c8110e4c02c4c2159bf464a2937d33fafcb5db2085054ae6e579b701e254b8b10ab2a0919d6b4c3d71a8c1c7a428a607a26e2433dbbba4dd1cf87d540f13f75101fc27cc6afcff813052928d0cf0189818a93fefa8e27d462e3f251f1472bb810507e97177bd6b214aa69b0099dee7aba53c9444dabbb3440281f655a26a157cda25a02d05b95eb0949ba8f47a8a41af8cf3d53217ed98840a2c3b90a03d330c19a1d756d731df352964feb4765a711393041ced72091a489f9c3613e732e5cd45ad6d781176ba82150ba8f1009e2e75b6ef20c89e9fe890825a5ef28ed9f2a34d3c88935cf6878bc43d568ee29698be9335c592fe7005d77c0acbaed6b02ab2d599b96f330854cd4ccbe8578ea32f8ce61e42181626cf127f0978ed1a00f1ecbf8cb2872a7ba73c37ef0887631c1ecbd2fc3dbde809741974f02d217ba6995f7350ef66ec482eb71b12174d92fbf3e16ab302e9f2b7ec77765413ee5b3a5cc5ea8e09681a2ce48459972951c406b9f9812aeebf2ff23f9bbd15e2e19c6d20471f23f5ec1e97038dc214b3b805d78d3883e841ba98bcd2c8a8d7ce3963b5368f3ef9e0852f6f27c61a3f343360aea895d8831274bbdcd3863fa95b785977856cdb10742e8ab59a26bdeadd20edfda103a524160d8fee5d2ef3476969065614d932952c082839228420154e3d5a2fb90bff8c8c342d5cca6c63b74267e4501b40d55543d77cfeeb1108386ff826b75353c569586da7744be0c9af268138a113b8b934eef01081acb6978b2e61f4794c8ad7cd403788a3f5832f5302b6b7859d474e733ba63bda8be5fe183c669a756f2322c7d290912c86f96f425183ab6d8ff2211e69680ef47e57a7dda7341ac956d13e154a0c1530ba3002efca8edba09e90b2bee3a1267f5b32bb6b28f315ddbbb79386c7c0451624eb7b0f6c44327c89c08cb55f4c0cddab6782ab616ca3a03a8cba3ae36517be585bfcd31df4ae11c87ebbdcbf861497e7fb9ccae16dea9cdd61d49a04c9292ddacb12cd55544712bb48d27724491f1b9a83bdae2bd31f61a0dfdf8d08d23aa8a3e54a8793086c8a542f4d0072d17a4027f835b820eb4133c4eeec15e18711839ecc6681315c60f0c5149ca90becce89e4ebeeca1419a409f599709a26b8fa8ea7f90f2fcf81234c351cbfe40f5090d697bb09d01f2c3c83e7506f1576a705ec96b0ba680e9d29d96be8df0193f5d9808b87e6c3425faa5d708ccb88fb33cd0f4780a80f41392117d9ced969a60b70622fa6"
+  },
+  "manifest": {
+    "value": {
+      "v": 1,
+      "key_id": "46eb2e478cbfcc52",
+      "seq": 1,
+      "updated_at": 1796342400000,
+      "entries": {
+        "6f1c2a9e-4b7d-4e2a-9c3f-1a2b3c4d5e6f": {
+          "rev": 1,
+          "sha256": "d09dc1d10b4d9f5337f6a9b9bf043bfd8c5c9f8ff6cda6c70e023afac1ef4fee"
+        }
+      }
+    },
+    "file_hex": "4d4a010262424e14cd4a343523e3961dcf9b1a2994bdbc66ef6be422e77e2a55f6260b0e30667b8d63dd2947aea3b3cbe1ae9c38a99868faf37b353d16d38a77e9f184a757d009bc4104c095f5f5e91b2b41201ca21eb7cbb939bd969853f32b35870e725027a8980b51c0d981b1aea72753b5f4862e0b229e415af32b836bc639f3b12932178be48dcae5044992f3ae25fed2ccf34b1d1d6f7ce28934229ad0913e3cf9f5210962fe5355b4bacb6315fa5190ad43bb6f39bb5920a25365eb0775f0c5e3f59023ea556a64bd5790985128c4dee30a96083eabc6a0a2cb2c252ec868f9ea4dadecc6143420b409b6c5f9a579d1b1b1a2f024228064ac239462796db0e3d450db8057285f041dd88b969cc59ff1be3e469c45efe2ff62328ed3477c866f33626c1877fc8667a92bc34a1eea87aaaf5047bf81f7bfd1d89c7bb308d380d5b5c323ae7f03d8191f4ce60e01601fd588465a752e36cd0f6977c1ca6d879bdd5684a0883eb3d09238a2f27f2f73279395ed58a437aa68496d4dee1815e03813c73b68e21d80f4733b182b41d4f5aba61e9b6b69ab8b62abd707cbea9c0d4208ba387429e5d52754abd4bbe448f62be9eb3c0ffacc60168e61f365757f6011bc01260286d669016ffc34de715e9d76638735fa67958d42cd60da5ee066cc7f5700c6299bed6a72cf0e373b319fec567159a7e22a0f74552e028acbd090669d30a115430300e43041b6b72805f26ab2b9524b1ddddd2b2fb265c52680fd"
+  }
+}
