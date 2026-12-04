@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Memory Journal",
+    "slug": "memory-journal",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#16191c",
+    "android": {
+      "package": "dev.pinaki.memoryjournal",
+      "adaptiveIcon": {
+        "backgroundColor": "#16191c",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "allowBackup": false,
+      "permissions": ["android.permission.USE_BIOMETRIC", "android.permission.RECORD_AUDIO", "android.permission.POST_NOTIFICATIONS"],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-secure-store",
+      ["expo-local-authentication", { "faceIDPermission": "Unlock your journal with Face ID." }],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Speak your journal entries.",
+          "speechRecognitionPermission": "Turn your voice into journal text on this phone.",
+          "androidSpeechServicePackages": ["com.google.android.as", "com.google.android.googlequicksearchbox"]
+        }
+      ],
+      ["expo-notifications", { "color": "#ff5a4a" }],
+      "llama.rn",
+      ["expo-build-properties", { "android": { "minSdkVersion": 26 } }]
+    ]
+  }
+}

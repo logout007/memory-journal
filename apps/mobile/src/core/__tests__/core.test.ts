@@ -1,0 +1,113 @@
+import { emptyEntry, filledCount, localDate, type Entry } from '../template';
+import { sessionQuestions, isSkip, QUESTIONS } from '../questions';
+import { ruleFile, splitList, extractJson, mergeLlm, transcriptOf, type Answer } from '../filer';
+import { chunkEntry, splitWithOverlap } from '../chunker';
+import { NUDGES, NUDGE_HOURS, nudgeFor } from '../nudges';
+
+const at = new Date(2026, 11, 4, 22, 30); // 4 Dec 2026, 10:30 pm local
+const base = () => emptyEntry('e1', at);
+
+const answers: Answer[] = [
+  { field: 'mood', question: 'Mood?', text: 'Tired but fine.' },
+  { field: 'food', question: 'Food?', text: 'Luchi, alur dom and some mishti doi' },
+  { field: 'people', question: 'Who?', text: 'nothing' },
+  { field: 'work', question: 'Work?', text: 'Shipped the auth fix' },
+  { field: 'remember', question: 'Remember?', text: 'Renew passport' },
+];
+
+describe('template', () => {
+  it('uses the local date, not UTC', () => {
+    expect(localDate(new Date(2026, 11, 4, 23, 59))).toBe('2026-12-04');
+  });
+  it('counts filled fields', () => {
+    expect(filledCount(base())).toBe(0);
+    expect(filledCount(ruleFile(base(), answers))).toBe(5); // mood, summary, food, work, remember
+  });
+});
+
+describe('questions', () => {
+  it('asks one prompt per question, stable for a seed', () => {
+    const a = sessionQuestions(42);
+    expect(a).toHaveLength(QUESTIONS.length);
+    expect(sessionQuestions(42)).toEqual(a);
+  });
+  it('recognises skips', () => {
+    for (const s of ['', 'skip', 'Nothing.', 'nope', 'not really']) expect(isSkip(s)).toBe(true);
+    expect(isSkip('nothing special but good')).toBe(false);
+  });
+});
+
+describe('rule filer', () => {
+  const e = ruleFile(base(), answers);
+  it('splits spoken lists', () => {
+    expect(splitList('Luchi, alur dom and some mishti doi')).toEqual(['Luchi', 'alur dom', 'mishti doi']);
+  });
+  it('files each answer into its field and skips "nothing"', () => {
+    expect(e.mood).toBe('Tired but fine.');
+    expect(e.food).toEqual(['Luchi', 'alur dom', 'mishti doi']);
+    expect(e.people).toEqual([]);
+    expect(e.remember).toEqual(['Renew passport']);
+    expect(e.filed_by).toBe('rules');
+  });
+  it('always keeps the raw transcript', () => {
+    expect(e.raw_transcript).toBe(transcriptOf(answers));
+    expect(e.raw_transcript).toContain('A: nothing');
+  });
+  it('writes a summary when none was given', () => {
+    expect(e.summary).toBe('Felt tired but fine; work: Shipped the auth fix');
+  });
+});
+
+describe('LLM merge', () => {
+  const ruled = ruleFile(base(), answers);
+  it('extracts JSON wrapped in model chatter', () => {
+    expect(extractJson('Sure! ```json\n{"mood":"ok"}\n```')).toEqual({ mood: 'ok' });
+    expect(extractJson('no json here')).toBeNull();
+  });
+  it('takes valid model fields and keeps rule values for the rest', () => {
+    const out = mergeLlm(ruled, { mood: 'tired', food: ['luchi', 'alur dom', 'mishti doi'], people: 'oops', tags: ['food', 3] });
+    expect(out.filed_by).toBe('llm');
+    expect(out.mood).toBe('tired');
+    expect(out.people).toEqual([]); // malformed, kept from rules
+    expect(out.tags).toEqual(['food']);
+    expect(out.work).toBe('Shipped the auth fix');
+    expect(out.raw_transcript).toBe(ruled.raw_transcript);
+  });
+  it('falls back to rules when the model returns nothing usable', () => {
+    expect(mergeLlm(ruled, null)).toBe(ruled);
+    expect(mergeLlm(ruled, { mood: '', food: [] })).toBe(ruled);
+  });
+});
+
+describe('chunker', () => {
+  it('makes one chunk per filled field plus raw and whole-entry chunks', () => {
+    const chunks = chunkEntry(ruleFile(base(), answers));
+    const fields = chunks.map((c) => c.field);
+    expect(fields).toEqual(['mood', 'summary', 'food', 'work', 'remember', 'raw', 'entry']);
+    expect(chunks.find((c) => c.field === 'food')!.text).toBe('Luchi, alur dom, mishti doi');
+    expect(chunks.every((c) => c.date === '2026-12-04' && c.entry_id === 'e1')).toBe(true);
+  });
+  it('splits only long text, with overlap', () => {
+    const words = Array.from({ length: 400 }, (_, i) => `w${i}`).join(' ');
+    const parts = splitWithOverlap(words);
+    expect(parts.length).toBe(3);
+    expect(parts.every((p) => p.split(' ').length <= 150)).toBe(true);
+    const first = parts[0].split(' ');
+    const second = parts[1].split(' ');
+    expect(second.slice(0, 22)).toEqual(first.slice(-22));
+    expect(parts.at(-1)!.endsWith('w399')).toBe(true);
+    expect(splitWithOverlap('short text')).toEqual(['short text']);
+  });
+  it('skips an empty entry', () => {
+    const empty: Entry = base();
+    expect(chunkEntry(empty)).toEqual([]);
+  });
+});
+
+describe('nudges', () => {
+  it('only fires in waking hours and never contains journal text', () => {
+    expect(Math.min(...NUDGE_HOURS)).toBeGreaterThanOrEqual(9);
+    expect(Math.max(...NUDGE_HOURS)).toBeLessThanOrEqual(21);
+    for (const h of NUDGE_HOURS) expect(NUDGES).toContain(nudgeFor(h, 5));
+  });
+});
