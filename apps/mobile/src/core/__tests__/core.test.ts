@@ -1,7 +1,7 @@
-import { emptyEntry, filledCount, localDate, type Entry } from '../template';
+import { emptyEntry, filledCount, localDate, type Entry } from '@memory-journal/core';
 import { sessionQuestions, isSkip, QUESTIONS } from '../questions';
 import { ruleFile, splitList, extractJson, mergeLlm, transcriptOf, type Answer } from '../filer';
-import { chunkEntry, splitWithOverlap } from '../chunker';
+import { chunkEntry, splitWithOverlap } from '@memory-journal/core';
 import { NUDGES, NUDGE_HOURS, nudgeFor } from '../nudges';
 
 const at = new Date(2026, 11, 4, 22, 30); // 4 Dec 2026, 10:30 pm local

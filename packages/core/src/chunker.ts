@@ -1,4 +1,4 @@
-import { FIELDS, type Entry, type Field } from './template';
+import { FIELDS, type Entry, type Field } from './template.ts';
 
 export interface Chunk {
   entry_id: string;

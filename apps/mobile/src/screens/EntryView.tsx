@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { FIELDS, type Entry } from '../core/template';
+import { FIELDS, type Entry } from '@memory-journal/core';
 import { c, s } from '../ui/theme';
 
 export function EntryView({ entry, onBack }: { entry: Entry; onBack: () => void }) {

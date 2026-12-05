@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
-import { filledCount, localDate, type Entry } from '../core/template';
+import { filledCount, localDate, type Entry } from '@memory-journal/core';
 import { listEntries, search, type Hit } from '../services/db';
 import { downloadModel, modelInstalled } from '../services/llm';
 import { scheduleNudges } from '../services/notifications';

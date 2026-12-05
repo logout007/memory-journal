@@ -23,7 +23,9 @@
     "llama.rn": "^0.13.0-rc.13",
     "onnxruntime-react-native": "^1.24.3",
     "react": "19.3.0",
-    "react-native": "0.88.1"
+    "react-native": "0.88.1",
+    "@memory-journal/core": "*",
+    "@memory-journal/crypto": "*"
   },
   "devDependencies": {
     "@react-native/jest-preset": "^0.88.1",
@@ -50,6 +52,9 @@
     "preset": "jest-expo",
     "testMatch": [
       "**/__tests__/**/*.test.ts"
+    ],
+    "transformIgnorePatterns": [
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|@noble/.*|@memory-journal/.*))"
     ]
   }
 }

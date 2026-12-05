@@ -1,6 +1,6 @@
 import { open, type DB } from '@op-engineering/op-sqlite';
-import { chunkEntry } from '../core/chunker';
-import type { Entry } from '../core/template';
+import { chunkEntry } from '@memory-journal/core';
+import type { Entry } from '@memory-journal/core';
 
 let db: DB | null = null;
 

@@ -1,7 +1,7 @@
 import { initLlama, type LlamaContext } from 'llama.rn';
 import { Directory, File, Paths } from 'expo-file-system';
 import { extractJson, llmFilePrompt, mergeLlm, ruleFile, type Answer } from '../core/filer';
-import type { Entry } from '../core/template';
+import type { Entry } from '@memory-journal/core';
 
 /** Qwen2.5 0.5B Instruct, 4-bit (~400 MB). Downloaded once on Wi-Fi, never bundled in the APK. */
 export const MODEL = {

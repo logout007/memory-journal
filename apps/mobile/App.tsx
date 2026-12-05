@@ -9,7 +9,7 @@ import { CheckIn } from './src/screens/CheckIn';
 import { EntryView } from './src/screens/EntryView';
 import { closeJournal, openJournal, pendingEntries, saveEntry } from './src/services/db';
 import { fileEntry, releaseModel } from './src/services/llm';
-import type { Entry } from './src/core/template';
+import type { Entry } from '@memory-journal/core';
 
 type View = { name: 'home' } | { name: 'checkin' } | { name: 'entry'; entry: Entry };
 

@@ -1,4 +1,4 @@
-import type { Field } from './template';
+import type { Field } from '@memory-journal/core';
 
 /** One question in the daily check-in. Each targets a template field. */
 export interface Question {

@@ -3,7 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, Text, T
 import * as Crypto from 'expo-crypto';
 import { sessionQuestions, isSkip } from '../core/questions';
 import { transcriptOf, type Answer } from '../core/filer';
-import { emptyEntry, type Entry } from '../core/template';
+import { emptyEntry, type Entry } from '@memory-journal/core';
 import { useDictation } from '../services/speech';
 import { fileEntry, followUp, releaseModel } from '../services/llm';
 import { saveEntry } from '../services/db';

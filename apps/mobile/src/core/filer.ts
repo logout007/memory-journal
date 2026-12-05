@@ -1,4 +1,4 @@
-import { FIELDS, isListField, type Entry, type Field } from './template';
+import { FIELDS, isListField, type Entry, type Field } from '@memory-journal/core';
 import { isSkip } from './questions';
 
 export interface Answer {
