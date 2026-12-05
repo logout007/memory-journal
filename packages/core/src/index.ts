@@ -6,3 +6,5 @@ export * from './wordpiece.ts';
 export * from './vectors.ts';
 export * from './retrieve.ts';
 export * from './recall.ts';
+export * from './drive.ts';
+export * from './sync.ts';

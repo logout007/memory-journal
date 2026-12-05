@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "server-local",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["apps/server/dist/index.js"],
+      "port": 8080,
+      "env": {
+        "ALLOWED_EMAIL": "local-test@example.com",
+        "GOOGLE_CLIENT_IDS": "local-test.apps.googleusercontent.com",
+        "JWT_SECRET": "local-only-test-secret-not-for-production-use-0123456789",
+        "WEB_DIR": "apps/web/dist",
+        "TRUST_PROXY": "0"
+      }
+    }
+  ]
+}

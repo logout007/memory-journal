@@ -1,0 +1,31 @@
+{
+  "name": "memory-journal-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Recall website: decrypts the journal in the browser and asks questions about it.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@memory-journal/core": "*",
+    "@memory-journal/crypto": "*",
+    "hash-wasm": "4.13.0",
+    "onnxruntime-web": "1.24.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.3.1",
+    "fake-indexeddb": "6.2.5",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "4.1.12"
+  }
+}
