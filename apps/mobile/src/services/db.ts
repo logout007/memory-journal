@@ -1,72 +1,113 @@
 import { open, type DB } from '@op-engineering/op-sqlite';
-import { chunkEntry } from '@memory-journal/core';
-import type { Entry } from '@memory-journal/core';
+import { chunkEntry, vectorFromBytes, vectorToBytes, type Entry, type SearchChunk } from '@memory-journal/core';
 
+/**
+ * The journal on the phone: SQLCipher, keyed with HKDF(DK, "sqlcipher") (SPEC §2).
+ *
+ * Vectors are 384 float32s stored as BLOBs next to their chunk and searched in JS with
+ * the shared hybrid search (@memory-journal/core searchChunks) — the same code the
+ * website runs. The design notes suggested sqlite-vec; for one person's journal
+ * (a few thousand chunks, ~1.5 KB each) a full scan takes milliseconds, and it avoids
+ * a second native SQLite extension that would have to be built into SQLCipher.
+ */
 let db: DB | null = null;
+let chunkCache: SearchChunk[] | null = null;
 
-/** Opens the SQLCipher database with the Keystore-held key. */
-export async function openJournal(key: string): Promise<DB> {
+export async function openJournal(keyHex: string): Promise<DB> {
   if (db) return db;
-  const d = open({ name: 'journal.db', encryptionKey: key });
+  const d = open({ name: 'journal-v2.db', encryptionKey: keyHex });
   await d.executeBatch([
     ['PRAGMA journal_mode = WAL'],
     [
       `CREATE TABLE IF NOT EXISTS entries (
-        id TEXT PRIMARY KEY, date TEXT NOT NULL, json TEXT NOT NULL,
-        filed_by TEXT NOT NULL, created_at INTEGER NOT NULL, synced INTEGER NOT NULL DEFAULT 0)`,
+        id TEXT PRIMARY KEY, date TEXT NOT NULL, json TEXT NOT NULL, filed_by TEXT NOT NULL,
+        created_at INTEGER NOT NULL, rev INTEGER NOT NULL DEFAULT 1)`,
     ],
     ['CREATE INDEX IF NOT EXISTS entries_date ON entries(date)'],
     [
       `CREATE TABLE IF NOT EXISTS chunks (
         id INTEGER PRIMARY KEY, entry_id TEXT NOT NULL, date TEXT NOT NULL,
-        field TEXT NOT NULL, seq INTEGER NOT NULL, text TEXT NOT NULL, embedded INTEGER NOT NULL DEFAULT 0)`,
+        field TEXT NOT NULL, seq INTEGER NOT NULL, text TEXT NOT NULL, vector BLOB)`,
     ],
-    [`CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(text, content='chunks', content_rowid='id')`],
-    [`CREATE TRIGGER IF NOT EXISTS chunks_ai AFTER INSERT ON chunks BEGIN INSERT INTO chunks_fts(rowid, text) VALUES (new.id, new.text); END`],
-    [`CREATE TRIGGER IF NOT EXISTS chunks_ad AFTER DELETE ON chunks BEGIN INSERT INTO chunks_fts(chunks_fts, rowid, text) VALUES ('delete', old.id, old.text); END`],
+    ['CREATE INDEX IF NOT EXISTS chunks_entry ON chunks(entry_id)'],
+    ['CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)'],
   ]);
   db = d;
+  chunkCache = null;
   return d;
 }
 
 export function closeJournal() {
   db?.close();
   db = null;
+  chunkCache = null;
 }
+
+export const isOpen = () => db !== null;
 
 function need(): DB {
   if (!db) throw new Error('Journal is locked');
   return db;
 }
 
-/** Save an entry and re-chunk it. Chunks feed search now and embeddings in the next slice. */
-export async function saveEntry(e: Entry): Promise<void> {
-  const d = need();
+async function write(e: Entry, rev: number) {
   const chunks = chunkEntry(e);
-  await d.transaction(async (tx) => {
-    await tx.execute('INSERT OR REPLACE INTO entries (id, date, json, filed_by, created_at, synced) VALUES (?, ?, ?, ?, ?, 0)', [
+  await need().transaction(async (tx) => {
+    await tx.execute('INSERT OR REPLACE INTO entries (id, date, json, filed_by, created_at, rev) VALUES (?, ?, ?, ?, ?, ?)', [
       e.id,
       e.date,
       JSON.stringify(e),
       e.filed_by,
       e.created_at,
+      rev,
     ]);
     await tx.execute('DELETE FROM chunks WHERE entry_id = ?', [e.id]);
     for (const c of chunks) {
-      await tx.execute('INSERT INTO chunks (entry_id, date, field, seq, text) VALUES (?, ?, ?, ?, ?)', [
-        c.entry_id,
-        c.date,
-        c.field,
-        c.seq,
-        c.text,
-      ]);
+      await tx.execute('INSERT INTO chunks (entry_id, date, field, seq, text) VALUES (?, ?, ?, ?, ?)', [c.entry_id, c.date, c.field, c.seq, c.text]);
     }
   });
+  chunkCache = null;
+}
+
+/** Save a local edit: bumps the revision. Returns the new rev (for the Drive manifest). */
+export async function saveEntry(e: Entry): Promise<number> {
+  const r = await need().execute('SELECT rev FROM entries WHERE id = ?', [e.id]);
+  const rev = r.rows.length ? Number(r.rows[0]!.rev) + 1 : 1;
+  await write(e, rev);
+  return rev;
+}
+
+/** Store an entry pulled from Drive at its existing revision. */
+export async function importEntry(e: Entry, rev: number): Promise<void> {
+  await write(e, rev);
+}
+
+export async function removeEntry(id: string): Promise<void> {
+  await need().transaction(async (tx) => {
+    await tx.execute('DELETE FROM chunks WHERE entry_id = ?', [id]);
+    await tx.execute('DELETE FROM entries WHERE id = ?', [id]);
+  });
+  chunkCache = null;
+}
+
+export async function entryRevs(): Promise<Record<string, number>> {
+  const r = await need().execute('SELECT id, rev FROM entries');
+  return Object.fromEntries(r.rows.map((row) => [String(row.id), Number(row.rev)]));
 }
 
 export async function listEntries(limit = 100): Promise<Entry[]> {
-  const r = await need().execute('SELECT json FROM entries ORDER BY created_at DESC LIMIT ?', [limit]);
+  const r = await need().execute('SELECT json FROM entries ORDER BY date DESC, created_at DESC LIMIT ?', [limit]);
   return r.rows.map((row) => JSON.parse(String(row.json)) as Entry);
+}
+
+export async function allEntriesWithRev(): Promise<{ rev: number; entry: Entry }[]> {
+  const r = await need().execute('SELECT json, rev FROM entries');
+  return r.rows.map((row) => ({ rev: Number(row.rev), entry: JSON.parse(String(row.json)) as Entry }));
+}
+
+export async function getEntry(id: string): Promise<Entry | null> {
+  const r = await need().execute('SELECT json FROM entries WHERE id = ?', [id]);
+  return r.rows.length ? (JSON.parse(String(r.rows[0]!.json)) as Entry) : null;
 }
 
 export async function pendingEntries(): Promise<Entry[]> {
@@ -74,39 +115,53 @@ export async function pendingEntries(): Promise<Entry[]> {
   return r.rows.map((row) => JSON.parse(String(row.json)) as Entry);
 }
 
-export interface Hit {
-  entry_id: string;
-  date: string;
-  field: string;
-  text: string;
+// ------------------------------------------------------------------ small settings (inside the encrypted DB)
+
+export async function getKv(k: string): Promise<string | null> {
+  const r = await need().execute('SELECT v FROM kv WHERE k = ?', [k]);
+  return r.rows.length ? String(r.rows[0]!.v) : null;
 }
 
-/** Turn free text into a safe FTS5 query: each word as a prefix term, OR-ed. */
-export function ftsQuery(q: string): string {
-  const words = q
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length > 2 && !STOP.has(w));
-  return words.map((w) => `"${w}"*`).join(' OR ');
+export async function setKv(k: string, v: string): Promise<void> {
+  await need().execute('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', [k, v]);
 }
 
-const STOP = new Set(['the', 'and', 'did', 'what', 'when', 'where', 'who', 'was', 'were', 'last', 'have', 'had', 'for', 'with', 'about', 'that', 'this', 'how', 'many', 'times']);
+// ------------------------------------------------------------------ vectors
 
-/** Keyword search over field chunks, best matches first, one hit per entry+field. */
-export async function search(q: string, limit = 20): Promise<Hit[]> {
-  const match = ftsQuery(q);
-  if (!match) return [];
-  const r = await need().execute(
-    `SELECT c.entry_id, c.date, c.field, c.text FROM chunks_fts f JOIN chunks c ON c.id = f.rowid
-     WHERE chunks_fts MATCH ? AND c.field NOT IN ('raw', 'entry')
-     GROUP BY c.entry_id, c.field ORDER BY min(bm25(chunks_fts)), c.date DESC LIMIT ?`,
-    [match, limit],
-  );
-  return r.rows.map((row) => ({
-    entry_id: String(row.entry_id),
-    date: String(row.date),
-    field: String(row.field),
-    text: String(row.text),
-  }));
+export async function chunksWithoutVectors(limit = 32): Promise<{ id: number; text: string }[]> {
+  const r = await need().execute('SELECT id, text FROM chunks WHERE vector IS NULL LIMIT ?', [limit]);
+  return r.rows.map((row) => ({ id: Number(row.id), text: String(row.text) }));
+}
+
+export async function countChunksWithoutVectors(): Promise<number> {
+  const r = await need().execute('SELECT count(*) AS n FROM chunks WHERE vector IS NULL');
+  return Number(r.rows[0]?.n ?? 0);
+}
+
+export async function setVectors(items: { id: number; vector: Float32Array }[]): Promise<void> {
+  await need().transaction(async (tx) => {
+    for (const it of items) {
+      const b = vectorToBytes(it.vector);
+      await tx.execute('UPDATE chunks SET vector = ? WHERE id = ?', [b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, it.id]);
+    }
+  });
+  chunkCache = null;
+}
+
+/** Every chunk with its vector (null until embedded), cached until the next write. */
+export async function searchableChunks(): Promise<SearchChunk[]> {
+  if (chunkCache) return chunkCache;
+  const r = await need().execute('SELECT entry_id, date, field, seq, text, vector FROM chunks');
+  chunkCache = r.rows.map((row) => {
+    const v = row.vector as ArrayBuffer | null | undefined;
+    return {
+      entry_id: String(row.entry_id),
+      date: String(row.date),
+      field: String(row.field) as SearchChunk['field'],
+      seq: Number(row.seq),
+      text: String(row.text),
+      vector: v && v.byteLength ? vectorFromBytes(new Uint8Array(v)) : null,
+    };
+  });
+  return chunkCache;
 }

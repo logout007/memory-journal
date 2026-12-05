@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CryptoError, checkPin, createPinSlot, generateDataKey, keyIdOf, unlockWithPin, type PinSlot } from '../src/index.ts';
+import { CryptoError, checkPin, createPinSlot, deriveDbKey, deriveFileKey, generateDataKey, keyIdOf, unlockWithPin, type PinSlot } from '../src/index.ts';
 
 const weak = { kdf: { m: 256, t: 2, p: 1 }, unsafeAllowWeakKdf: true } as const;
 const code = async (fn: () => unknown) => {
@@ -34,5 +34,15 @@ describe('PIN slot', async () => {
     const other: PinSlot = { ...slot, key_id: '0000000000000000' };
     expect(await code(() => unlockWithPin(other, '482915'))).toBe('wrong-pin');
     expect(await code(() => unlockWithPin('{"kind":"pin","v":2}', '482915'))).toBe('unsupported-version');
+  });
+});
+
+describe('DB key', () => {
+  it('is stable per DK and separate from the file key', () => {
+    const dk = generateDataKey();
+    expect(deriveDbKey(dk)).toEqual(deriveDbKey(dk));
+    expect(deriveDbKey(dk)).toHaveLength(32);
+    expect(deriveDbKey(dk)).not.toEqual(deriveFileKey(dk));
+    expect(deriveDbKey(dk)).not.toEqual(deriveDbKey(generateDataKey()));
   });
 });

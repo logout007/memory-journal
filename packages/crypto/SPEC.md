@@ -38,8 +38,11 @@ Text is UTF-8. Binary values inside JSON are **base64url without padding**.
   changing the passphrase does not re-encrypt any data. On the phone it lives
   in the Android Keystore behind a strong biometric.
 - **FK** = HKDF-SHA256(ikm = DK, salt = `"memory-journal/v1"`, info = `"file"`, L = 32).
-  It encrypts every file on Drive. The SQLCipher database uses DK itself, so
-  the two never share a key.
+  It encrypts every file on Drive.
+- **DB key** = HKDF-SHA256(DK, salt = `"memory-journal/v1"`, info = `"sqlcipher"`, L = 32).
+  The phone's SQLCipher database key (passed as 64 hex characters). Deriving it
+  from DK means any way of recovering DK also reopens the local database, and
+  it never shares a key with the Drive files.
 - **key id** = hex(HKDF-SHA256(DK, salt = `"memory-journal/v1"`, info = `"key-id"`, L = 8)).
   It is public. It lets a client check it unwrapped the right key.
 - **KEK_pass** = Argon2id(password = NFKC(passphrase), salt = 16 random bytes,

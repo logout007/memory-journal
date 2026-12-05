@@ -1,67 +1,60 @@
 # Memory Journal
 
 A private, voice-first daily journal that doubles as a searchable memory of your life.
-The phone is the source of truth; plain text never leaves your devices.
+The phone is the source of truth. Plain text never leaves your devices: the Drive
+backup is AES-256-GCM ciphertext. The recall website decrypts in the browser and sends
+only your question plus a few matching snippets to the LLM.
 
-Design notes and decisions: see the blueprint and design doc shared in chat.
+**Setting it up (Google Cloud, OAuth, Groq, Atlas, Cloud Run, EAS): see [SETUP.md](SETUP.md).**
 
 ## Layout
 
 ```
 apps/
-  mobile/   Expo (SDK 58) Android app  ← built
-  server/   Node.js (Express) API + static recall site, Cloud Run  ← next
-  web/      Recall website (decrypts in the browser)  ← next
+  mobile/   Expo SDK 58 Android app (EAS builds)
+  server/   Express API on Cloud Run: Google sign-in, device sessions, key vault, Groq recall proxy, audit log
+  web/      Recall website (Vite + React), served by the server; decrypts and searches in the browser
 packages/
-  crypto/   Shared encryption spec + reference implementation  ← built (SPEC.md)
+  crypto/   Encryption spec + implementation shared by all three (SPEC.md, test vectors)
+  core/     Shared template, chunker, question parser, MiniLM tokenizer, hybrid search, Drive client + sync
+Dockerfile, cloudbuild.yaml   one image: API + website
 ```
 
-## What works in the app (v0.1)
+## How the pieces fit
 
-| Feature | How |
+| Piece | How |
 | --- | --- |
-| Biometric lock on every open | 32-byte journal key in Android Keystore via `expo-secure-store` with `requireAuthentication`. A new fingerprint invalidates it. |
-| Encrypted database | `op-sqlite` built with SQLCipher, keyed by the Keystore key. |
-| Auto-lock | Closes the DB after 60 s in the background. |
-| No screenshots | `expo-screen-capture` (FLAG_SECURE). |
-| Voice check-in | 7 sarcastic questions, on-device speech-to-text only (`requiresOnDeviceRecognition`). Typing also works. |
-| On-device LLM | Qwen2.5 0.5B Instruct Q4_K_M via `llama.rn`, downloaded once (~400 MB) from the home screen. Asks one follow-up per rich answer and files answers into the template. |
-| Never lose a day | Raw transcript saved before filing; rule-based filer is the fallback; entries left `pending` are re-filed on next unlock. |
-| Template chunking | One chunk per filled field; only long text split (~200 tokens, ~30 overlap). |
-| Search | SQLite FTS5 keyword search over field chunks. Vector search comes next. |
-| Nudges | Daily at 9, 12, 15, 18, 21 with generic sarcastic lines. Nothing from the journal on the lock screen. |
+| Journal key | 32-byte data key (DK). Wrapped by Argon2id(passphrase) and by a printable recovery code in `key.json` (on the phone, on Drive, and in the server's key vault). |
+| Phone unlock | DK sits in the Android Keystore behind a strong biometric. If that fails 3 times, or Android wipes the key after a new fingerprint, a 6–12 digit PIN slot opens it; the PIN slot is erased after 10 wrong tries. The passphrase or recovery code always works. |
+| Phone storage | SQLCipher (`op-sqlite`), keyed with HKDF(DK, "sqlcipher"). Locks after 60 s in the background. No screenshots (FLAG_SECURE). Shows a warning on rooted phones. |
+| Check-in | Seven sarcastic questions with on-device speech-to-text. An on-device LLM (Qwen2.5 0.5B via `llama.rn`) asks one follow-up and files the answers into the template. Rule-based fallback, and the raw transcript is saved first. |
+| Drive backup | `drive.file` scope. Each save seals the entry plus a new manifest (with a rollback-proof `seq`) into an outbox. Files upload right away, or later from a background task that needs no key. |
+| Search | MiniLM (all-MiniLM-L6-v2, int8 ONNX, pinned and hash-checked) on the phone and in the browser, sharing one tokenizer, so vectors match. Hybrid keyword + vector ranking (RRF), with dates and fields taken from the question ("what did I eat last weekend"). |
+| Recall site | Google sign-in (implicit flow, `drive.file`). Passphrase → DK in the browser (WASM Argon2id). Entries are downloaded from Drive, verified against the manifest and decrypted. Vectors are cached in IndexedDB, sealed. Locks after 15 minutes idle. |
+| Server | Lets in one Google account only. 15-minute access tokens, rotating refresh tokens with reuse detection, revocable device sessions, rate limits, strict CSP, and a 365-day audit log in MongoDB. Never sees journal text except the snippets you send to /api/recall. |
+| Nudges | Five a day, asking you to journal. They never show what you wrote. |
 
-## Run it on your phone
+Deliberate changes from the design notes:
 
-Needs Node 20+, JDK 17, and Android Studio's SDK (or use EAS cloud builds, below).
+- Vectors are stored as BLOBs in SQLCipher and scanned in JS (the same code as the website), not in sqlite-vec. A personal journal is a few thousand chunks, so the scan is fast, and it avoids building a second native extension into SQLCipher.
+- Root detection uses `expo-device` until Play Integrity is set up. That needs a Play Console app.
+
+## Develop
+
+Node 20+.
 
 ```bash
-cd apps/mobile
-npm install
-npm test            # 15 unit tests for template, filer, chunker, questions, nudges
+npm install          # also builds packages/crypto and packages/core
+npm test             # every workspace: crypto, core, server, web, mobile
 npm run typecheck
-npm run android     # builds a dev client and installs it on a USB-connected phone
 ```
 
-Expo Go will not work: SQLCipher, llama.rn and speech recognition are native modules, so this needs a development build.
+Per app:
 
-No Android SDK on your laptop? Build in the cloud instead:
+- **mobile**: `cd apps/mobile && npx expo start` with a dev client, or `eas build --profile preview --platform android`.
+  Expo Go can't run it (SQLCipher, llama.rn, ONNX Runtime and speech are native).
+- **server**: `npm run dev -w memory-journal-server`. It needs `ALLOWED_EMAIL`, `GOOGLE_CLIENT_IDS` and `JWT_SECRET`; see SETUP.md.
+- **web**: `npm run dev -w memory-journal-web` (proxies `/api` to :8080; needs `VITE_GOOGLE_CLIENT_ID` in `apps/web/.env`).
 
-```bash
-npx eas-cli@latest build --profile development --platform android
-```
-
-### Phone setup
-
-1. Settings → Security: enrol a fingerprint (the app refuses to unlock without a strong biometric).
-2. Google app → Settings → Voice → Offline speech recognition: download English (India).
-3. Open the app → **Download model** on Wi-Fi.
-4. **Turn on sarcastic nudges** from the empty home screen.
-
-## Next slices
-
-1. ~~`packages/crypto`~~ done: Argon2id key bundle with a printable recovery code, AES-256-GCM `.mj` files, manifest with rollback protection. See [`packages/crypto/SPEC.md`](packages/crypto/SPEC.md).
-2. Passphrase setup in the app, then Drive sync: `drive.file` scope, upload queue after each entry, daily catch-up.
-3. Vector search: MiniLM via ONNX Runtime + sqlite-vec, embed when charging.
-4. App PIN fallback (wipe local key after 10 wrong tries).
-5. `apps/server` on Cloud Run and `apps/web` recall site.
+The crypto format is specified in [`packages/crypto/SPEC.md`](packages/crypto/SPEC.md), with
+test vectors that the phone, the browser and Node all have to match.

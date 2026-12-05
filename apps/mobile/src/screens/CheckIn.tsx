@@ -7,6 +7,7 @@ import { emptyEntry, type Entry } from '@memory-journal/core';
 import { useDictation } from '../services/speech';
 import { fileEntry, followUp, releaseModel } from '../services/llm';
 import { saveEntry } from '../services/db';
+import { commitEntry } from '../services/session';
 import { c, s } from '../ui/theme';
 
 type Turn = { who: 'q' | 'a'; text: string };
@@ -57,7 +58,7 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
     const base = { ...emptyEntry(Crypto.randomUUID()), raw_transcript: transcriptOf(all) };
     await saveEntry(base);
     const filed = await fileEntry(base, all);
-    await saveEntry(filed);
+    await commitEntry(filed);
     await releaseModel();
     onDone(filed);
   };

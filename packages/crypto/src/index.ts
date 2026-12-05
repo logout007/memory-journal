@@ -17,6 +17,7 @@ export {
   dataKeyToHex,
   dataKeyFromHex,
   deriveFileKey,
+  deriveDbKey,
   keyIdOf,
   checkPassphrase,
   derivePassphraseKey,

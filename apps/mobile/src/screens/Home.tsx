@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
-import { filledCount, localDate, type Entry } from '@memory-journal/core';
-import { listEntries, search, type Hit } from '../services/db';
+import { filledCount, localDate, type Entry, type Hit } from '@memory-journal/core';
+import { listEntries } from '../services/db';
+import { searchJournal } from '../services/search';
 import { downloadModel, modelInstalled } from '../services/llm';
 import { scheduleNudges } from '../services/notifications';
 import { c, s } from '../ui/theme';
 
-export function Home({ onCheckIn, onOpen }: { onCheckIn: () => void; onOpen: (e: Entry) => void }) {
+export function Home({ onCheckIn, onOpen, onSettings }: { onCheckIn: () => void; onOpen: (e: Entry) => void; onSettings: () => void }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<Hit[] | null>(null);
@@ -19,7 +20,7 @@ export function Home({ onCheckIn, onOpen }: { onCheckIn: () => void; onOpen: (e:
   }, [load]);
 
   useEffect(() => {
-    const t = setTimeout(async () => setHits(q.trim() ? await search(q) : null), 200);
+    const t = setTimeout(async () => setHits(q.trim() ? await searchJournal(q).catch(() => []) : null), 200);
     return () => clearTimeout(t);
   }, [q]);
 
@@ -39,7 +40,12 @@ export function Home({ onCheckIn, onOpen }: { onCheckIn: () => void; onOpen: (e:
 
   return (
     <View style={s.screen}>
-      <Text style={s.h1}>Journal</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={s.h1}>Journal</Text>
+        <Pressable onPress={onSettings} hitSlop={12}>
+          <Text style={s.mute}>Settings</Text>
+        </Pressable>
+      </View>
       <Text style={[s.mute, { marginBottom: 14 }]}>
         {doneToday ? 'Today is in. Go again if more happened.' : 'Nothing for today yet.'}
       </Text>

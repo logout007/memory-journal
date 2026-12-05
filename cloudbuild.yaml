@@ -1,0 +1,21 @@
+# Build the server + website image in Cloud Build and push it to Artifact Registry.
+#   gcloud builds submit --config cloudbuild.yaml \
+#     --substitutions=_VITE_GOOGLE_CLIENT_ID=<web OAuth client id>,_REGION=asia-south1
+# Then deploy the image with `gcloud run deploy` (SETUP.md, step 7).
+substitutions:
+  _REGION: asia-south1
+  _REPO: memory-journal
+  _VITE_GOOGLE_CLIENT_ID: ''
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --build-arg=VITE_GOOGLE_CLIENT_ID=${_VITE_GOOGLE_CLIENT_ID}
+      - -t=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/app:$BUILD_ID
+      - -t=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/app:latest
+      - .
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/app:$BUILD_ID
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/app:latest
+options:
+  logging: CLOUD_LOGGING_ONLY

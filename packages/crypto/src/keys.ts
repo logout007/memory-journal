@@ -41,6 +41,15 @@ export function deriveFileKey(dk: Uint8Array): Uint8Array {
   return hkdf(dk, SALT, 'file', KEY_LEN);
 }
 
+/**
+ * Key for the phone's local SQLCipher database. Derived from DK so that restoring
+ * DK (passphrase, recovery code or PIN) also reopens the local database.
+ */
+export function deriveDbKey(dk: Uint8Array): Uint8Array {
+  checkDataKey(dk);
+  return hkdf(dk, SALT, 'sqlcipher', KEY_LEN);
+}
+
 /** Public 8-byte id of a data key, as 16 hex characters. */
 export function keyIdOf(dk: Uint8Array): string {
   checkDataKey(dk);
