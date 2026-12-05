@@ -114,6 +114,22 @@ bundle if it differs.
 Changing the passphrase replaces the passphrase slot only. The recovery slot
 and every data file stay as they are.
 
+### 3.1 Local PIN slot (phone only)
+
+The app's fallback when the fingerprint fails three times. It is the same
+shape as a passphrase slot, as its own JSON object:
+
+```json
+{ "v": 1, "kind": "pin", "key_id": "...", "kdf": { "alg": "argon2id", "v": 19, "m": 19456, "t": 2, "p": 1, "salt": "..." }, "nonce": "...", "ct": "..." }
+```
+
+- AAD = `"memory-journal/v1/keyslot/pin/" + key_id`.
+- A PIN is 6 to 12 digits, not a repeated digit or a run like 123456.
+- A PIN has little entropy, so the slot is kept **only** in the phone's
+  Keystore-backed storage, never on Drive or the server. The app counts wrong
+  PINs there and deletes the slot and the local key after 10. The data then
+  comes back from Drive with the passphrase or recovery code.
+
 ## 4. Sealed files (`.mj`)
 
 Every other file is one binary envelope:
@@ -202,6 +218,8 @@ Implementations report these codes rather than raw library errors:
 | `hash-mismatch` | A file does not match the manifest's hash |
 | `key-mismatch` | Key id or manifest key id does not match DK |
 | `rollback` | Manifest seq is lower than one already seen |
+| `weak-pin` | PIN is not 6-12 digits, or is trivially guessable |
+| `wrong-pin` | PIN slot did not decrypt |
 
 ## 7. Implementations
 

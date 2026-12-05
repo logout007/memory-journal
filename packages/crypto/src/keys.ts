@@ -298,3 +298,67 @@ export function setRecoveryCode(input: KeyBundle | string, dk: Uint8Array, recov
   const secret = typeof recovery === 'string' ? parseRecoveryCode(recovery) : recovery.secret;
   return { ...bundle, slots: [...bundle.slots.filter((s) => s.kind !== 'recovery'), recoverySlot(dk, bundle.key_id, secret, opts)] };
 }
+
+// ---------------------------------------------------------------- local PIN slot (phone only)
+
+/**
+ * The app's PIN fallback (SPEC §3.1). It wraps DK with Argon2id(PIN) and is kept
+ * only in the phone's Keystore-backed storage, never on Drive or the server:
+ * a short PIN is safe only where the app can count wrong tries and wipe it.
+ */
+export interface PinSlot {
+  v: 1;
+  kind: 'pin';
+  key_id: string;
+  kdf: KdfParams;
+  nonce: string;
+  ct: string;
+}
+
+export const PIN_KDF: KdfCost = MIN_KDF;
+const PIN_RE = /^\d{6,12}$/;
+
+export function checkPin(pin: string): void {
+  if (typeof pin !== 'string' || !PIN_RE.test(pin)) fail('weak-pin', 'A PIN is 6 to 12 digits');
+  if (/^(\d)\1+$/.test(pin) || '01234567890123'.includes(pin) || '98765432109876'.includes(pin)) {
+    fail('weak-pin', 'Pick a PIN that is not a repeated digit or a run like 123456');
+  }
+}
+
+export async function createPinSlot(dk: Uint8Array, pin: string, opts: Omit<CreateBundleOptions, 'recovery'> = {}): Promise<PinSlot> {
+  checkPin(pin);
+  const cost = opts.kdf ?? PIN_KDF;
+  checkCost(cost, opts.unsafeAllowWeakKdf ? null : MIN_KDF);
+  const keyId = keyIdOf(dk);
+  const kdf: KdfParams = { alg: 'argon2id', v: 19, m: cost.m, t: cost.t, p: cost.p, salt: toB64(random(opts, 16)) };
+  const kek = await derivePassphraseKey(pin, kdf, opts);
+  return { v: 1, kind: 'pin', key_id: keyId, kdf, ...wrap(kek, dk, 'pin', keyId, opts) };
+}
+
+export function parsePinSlot(input: string | unknown): PinSlot {
+  let s: unknown = input;
+  if (typeof input === 'string') {
+    try {
+      s = JSON.parse(input);
+    } catch {
+      fail('bad-format', 'PIN slot is not JSON');
+    }
+  }
+  if (!isObj(s) || s.kind !== 'pin') return fail('bad-format', 'Not a PIN slot');
+  if (s.v !== 1) fail('unsupported-version', 'PIN slot version not supported');
+  const k = s.kdf;
+  if (!isStr(s.key_id) || !isStr(s.nonce) || !isStr(s.ct) || !isObj(k) || !isStr(k.salt) || typeof k.m !== 'number' || typeof k.t !== 'number' || typeof k.p !== 'number') {
+    return fail('bad-format', 'PIN slot fields are wrong');
+  }
+  if (k.alg !== 'argon2id' || k.v !== 19) fail('unsupported-version', 'Unknown KDF');
+  return { v: 1, kind: 'pin', key_id: s.key_id, kdf: { alg: 'argon2id', v: 19, m: k.m, t: k.t, p: k.p, salt: k.salt }, nonce: s.nonce, ct: s.ct };
+}
+
+/** Unwrap DK with the PIN. Throws `wrong-pin`; the caller counts tries. */
+export async function unlockWithPin(input: PinSlot | string, pin: string, opts?: CryptoOptions): Promise<Uint8Array> {
+  const slot = parsePinSlot(input);
+  const dk = unwrap(await derivePassphraseKey(pin, slot.kdf, opts), slot, 'pin', slot.key_id);
+  if (!dk) return fail('wrong-pin', 'Wrong PIN');
+  if (keyIdOf(dk) !== slot.key_id) fail('key-mismatch', 'PIN slot key id does not match');
+  return dk;
+}

@@ -11,7 +11,9 @@ export type CryptoErrorCode =
   | 'id-mismatch'
   | 'hash-mismatch'
   | 'key-mismatch'
-  | 'rollback';
+  | 'rollback'
+  | 'weak-pin'
+  | 'wrong-pin';
 
 export class CryptoError extends Error {
   readonly code: CryptoErrorCode;
