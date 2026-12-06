@@ -206,7 +206,7 @@ export function mergeDay(
     tags: mergeList(day.tags, part.tags).slice(0, 5),
     raw_transcript: `${day.raw_transcript}\n\n${header}\n${part.raw_transcript}`,
     mood_score: null,
-    filed_by: part.filed_by,
+    filed_by: part.filed_by === 'pending' ? day.filed_by : part.filed_by,
     checkins: day.checkins + 1,
     guided: GUIDED_FIELDS.filter((f) => day.guided.includes(f) || o.answered.includes(f)),
   };

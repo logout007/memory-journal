@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
-import * as Crypto from 'expo-crypto';
 import { isSkip, remainingQuestions, soFar, type Prompted } from '../core/questions';
-import { answeredFields, mergeDay, ruleFile, type Answer } from '../core/filer';
-import { emptyEntry, localDate, type Entry } from '@memory-journal/core';
+import { answeredFields, ruleFile, type Answer } from '../core/filer';
+import { localDate, type Entry } from '@memory-journal/core';
 import { useDictation } from '../services/speech';
-import { fileEntry, followUp, releaseModel, scoreMood, setCheckInActive } from '../services/llm';
-import { latestOnDate, saveEntry } from '../services/db';
-import { commitEntry } from '../services/session';
+import { fileEntry, followUp, setCheckInActive } from '../services/llm';
+import { latestOnDate } from '../services/db';
+import { saveSession } from '../services/daySession';
 import { Heading, HudButton, HudInput, Label, Panel, Screen } from '../ui/hud';
 import { c, s } from '../ui/theme';
 import { LevelBars } from '../ui/LevelBars';
@@ -73,18 +71,7 @@ export function CheckIn({ onDone, onCancel, onNote }: { onDone: (e: Entry) => vo
 
   const finish = async (all: Answer[]) => {
     setSaving(true);
-    const day = await latestOnDate(localDate());
-    const id = Crypto.randomUUID();
-    const o = { kind: 'check-in' as const, at: new Date(), answered: answeredFields(all) };
-    // Save the rules-only merge first, so a crash or model failure never loses the day.
-    await saveEntry(mergeDay(day, ruleFile(emptyEntry(id), all), o));
-    const part = await fileEntry(emptyEntry(id), all);
-    const merged = mergeDay(day, part, o);
-    if (merged.mood_score == null) merged.mood_score = await scoreMood(merged);
-    await commitEntry(merged);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    await releaseModel();
-    onDone(merged);
+    onDone(await saveSession({ kind: 'check-in', answered: answeredFields(all) }, (b) => ruleFile(b, all), (b) => fileEntry(b, all)));
   };
 
   if (saving || questions === null) {

@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
-import * as Crypto from 'expo-crypto';
-import { emptyEntry, localDate, type Entry } from '@memory-journal/core';
-import { mergeDay, ruleNote } from '../core/filer';
+import type { Entry } from '@memory-journal/core';
+import { ruleNote } from '../core/filer';
+import { isSkip } from '../core/questions';
 import { useDictation } from '../services/speech';
-import { fileNote, releaseModel, scoreMood, setCheckInActive } from '../services/llm';
-import { latestOnDate, saveEntry } from '../services/db';
-import { commitEntry } from '../services/session';
+import { fileNote, setCheckInActive } from '../services/llm';
+import { saveSession } from '../services/daySession';
 import { Heading, HudButton, HudInput, Label, Panel, Screen } from '../ui/hud';
 import { c, s } from '../ui/theme';
 import { LevelBars } from '../ui/LevelBars';
@@ -25,20 +23,9 @@ export function QuickNote({ onDone, onCancel }: { onDone: (e: Entry) => void; on
   const save = async () => {
     if (mic.listening) mic.stop();
     const text = mic.text.trim();
-    if (!text || saving) return;
+    if (isSkip(text) || saving) return;
     setSaving(true);
-    const day = await latestOnDate(localDate());
-    const id = Crypto.randomUUID();
-    const o = { kind: 'note' as const, at: new Date(), answered: [] };
-    // Save the rules-only merge first, so a crash or model failure never loses the note.
-    await saveEntry(mergeDay(day, ruleNote(emptyEntry(id), text), o));
-    const part = await fileNote(emptyEntry(id), text);
-    const merged = mergeDay(day, part, o);
-    if (merged.mood_score == null) merged.mood_score = await scoreMood(merged);
-    await commitEntry(merged);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    await releaseModel();
-    onDone(merged);
+    onDone(await saveSession({ kind: 'note', answered: [] }, (b) => ruleNote(b, text), (b) => fileNote(b, text)));
   };
 
   if (saving) {

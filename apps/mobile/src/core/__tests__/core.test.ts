@@ -176,6 +176,10 @@ describe('one entry per day', () => {
     expect(m.guided).toEqual(['mood', 'food']);
     expect(m.raw_transcript).toBe('old\n\n— 09:05 · check-in\nQ: a\nA: b');
   });
+  it('keeps the day filed_by when the part is still pending', () => {
+    const day = { ...base(), checkins: 1, filed_by: 'llm' as const };
+    expect(mergeDay(day, part({ filed_by: 'pending' }), { kind: 'note', at: when, answered: [] }).filed_by).toBe('llm');
+  });
   it('caps the merged summary at 300 chars', () => {
     const day = { ...base(), summary: 'x'.repeat(200) };
     expect(mergeDay(day, part({ summary: 'y'.repeat(200) }), { kind: 'note', at: when, answered: [] }).summary).toHaveLength(300);

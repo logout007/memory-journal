@@ -49,11 +49,14 @@ export async function releaseModel(): Promise<void> {
  * model improve it. Any model failure keeps the rule result, so no day is lost.
  */
 export async function fileEntry(base: Entry, answers: Answer[]): Promise<Entry> {
-  const ruled = ruleFile(base, answers);
+  return fileWith(ruleFile(base, answers), llmFilePrompt(answers));
+}
+
+/** Let the model improve a rule-filed entry; any failure keeps the rule result. */
+async function fileWith(ruled: Entry, { system, user }: { system: string; user: string }): Promise<Entry> {
   try {
     const c = await load();
     if (!c) return ruled;
-    const { system, user } = llmFilePrompt(answers);
     const res = await c.completion({
       messages: [
         { role: 'system', content: system },
@@ -69,25 +72,7 @@ export async function fileEntry(base: Entry, answers: Answer[]): Promise<Entry> 
 }
 
 /** File a free-form note into the template: rules first, then the model; any failure keeps the rule result. */
-export async function fileNote(base: Entry, text: string): Promise<Entry> {
-  const ruled = ruleNote(base, text);
-  try {
-    const c = await load();
-    if (!c) return ruled;
-    const { system, user } = noteFilePrompt(text);
-    const res = await c.completion({
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-      n_predict: 400,
-      temperature: 0.1,
-    });
-    return mergeLlm(ruled, extractJson(res.text));
-  } catch {
-    return ruled;
-  }
-}
+export const fileNote = (base: Entry, text: string): Promise<Entry> => fileWith(ruleNote(base, text), noteFilePrompt(text));
 
 /** Score how good a day felt (1-10) from its filed entry. Null on any failure or unparseable reply. */
 export async function scoreMood(e: Entry): Promise<number | null> {
