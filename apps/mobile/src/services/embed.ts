@@ -1,4 +1,4 @@
-import { InferenceSession, Tensor } from 'onnxruntime-react-native';
+import type { InferenceSession } from 'onnxruntime-react-native';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Network from 'expo-network';
 import { fileHash } from '@memory-journal/crypto';
@@ -58,13 +58,25 @@ export async function downloadSearchModelOnWifi(): Promise<boolean> {
   }
 }
 
+type Ort = typeof import('onnxruntime-react-native');
+let ort: Ort | null = null;
+/**
+ * Load ONNX Runtime only when search first needs it: its module installs a native
+ * binding on import, and a failure there must never stop the app from opening.
+ */
+function runtime(): Ort {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  ort ??= require('onnxruntime-react-native') as Ort;
+  return ort;
+}
+
 let loaded: Promise<{ tok: WordPieceTokenizer; session: InferenceSession }> | null = null;
 
 function load() {
   loaded ??= (async () => {
     if (!searchModelInstalled()) throw new Error('Search model not downloaded');
     const tok = new WordPieceTokenizer(await file(FILES.vocab.name).text());
-    const session = await InferenceSession.create(file(FILES.model.name).uri.replace(/^file:\/\//, ''));
+    const session = await runtime().InferenceSession.create(file(FILES.model.name).uri.replace(/^file:\/\//, ''));
     return { tok, session };
   })().catch((e) => {
     loaded = null;
@@ -85,7 +97,7 @@ export async function embed(texts: string[]): Promise<Float32Array[]> {
   for (const t of texts) {
     const enc = tok.encode(t);
     const n = enc.inputIds.length;
-    const big = (xs: number[]) => new Tensor('int64', BigInt64Array.from(xs, (x) => BigInt(x)), [1, n]);
+    const big = (xs: number[]) => new (runtime().Tensor)('int64', BigInt64Array.from(xs, (x) => BigInt(x)), [1, n]);
     const r = await session.run({ input_ids: big(enc.inputIds), attention_mask: big(enc.attentionMask), token_type_ids: big(enc.inputIds.map(() => 0)) });
     out.push(meanPool(r.last_hidden_state!.data as Float32Array, n, MODEL.dims, enc.attentionMask));
   }

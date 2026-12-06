@@ -70,8 +70,7 @@
           "iosUrlScheme": "com.googleusercontent.apps.ios-not-used"
         }
       ],
-      "expo-background-task",
-      "onnxruntime-react-native"
+      "expo-background-task"
     ],
     "extra": {
       "eas": {
