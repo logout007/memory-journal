@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from 'react-native';
-import { Canvas, Rect } from '@shopify/react-native-skia';
+import { Canvas, Path, Skia } from '@shopify/react-native-skia';
 import { c, font, s } from './theme';
 
 const BRACKET = 10;
@@ -68,14 +68,20 @@ export function HudInput({ style, onFocus, onBlur, ...rest }: TextInputProps) {
   );
 }
 
-/** Static CRT lines: one every 3 px at 3% glow. Never intercepts touches. */
+/** Static CRT lines: one every 3 px at 3% glow, drawn as a single path. Never intercepts touches. */
 export function Scanlines() {
   const { width, height } = useWindowDimensions();
-  const lines = [];
-  for (let y = 0; y < height; y += 3) lines.push(<Rect key={y} x={0} y={y} width={width} height={1} color={c.glow} opacity={0.03} />);
+  const path = useMemo(() => {
+    const p = Skia.PathBuilder.Make();
+    for (let y = 0; y < height; y += 3) {
+      p.moveTo(0, y + 0.5);
+      p.lineTo(width, y + 0.5);
+    }
+    return p.build();
+  }, [width, height]);
   return (
     <Canvas pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {lines}
+      <Path path={path} color={c.glow} opacity={0.03} style="stroke" strokeWidth={1} />
     </Canvas>
   );
 }

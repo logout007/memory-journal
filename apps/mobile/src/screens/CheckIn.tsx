@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import * as Crypto from 'expo-crypto';
 import { sessionQuestions, isSkip } from '../core/questions';
 import { transcriptOf, type Answer } from '../core/filer';
@@ -8,7 +9,10 @@ import { useDictation } from '../services/speech';
 import { fileEntry, followUp, releaseModel, setCheckInActive } from '../services/llm';
 import { saveEntry } from '../services/db';
 import { commitEntry } from '../services/session';
+import { Heading, HudButton, HudInput, Label, Panel, Screen } from '../ui/hud';
 import { c, s } from '../ui/theme';
+import { Cursor } from '../ui/TypeOut';
+import { VoiceRing } from '../ui/VoiceRing';
 
 type Turn = { who: 'q' | 'a'; text: string };
 
@@ -63,66 +67,54 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
     await saveEntry(base);
     const filed = await fileEntry(base, all);
     await commitEntry(filed);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     await releaseModel();
     onDone(filed);
   };
 
   if (saving) {
     return (
-      <View style={[s.screen, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator color={c.red} size="large" />
-        <Text style={[s.mute, { marginTop: 16 }]}>Filing today into your journal…</Text>
-      </View>
+      <Screen style={{ justifyContent: 'center', alignItems: 'center' }}>
+        <VoiceRing mode="busy" size={140} />
+        <Label style={{ marginTop: 16 }}>Filing today into your journal…</Label>
+      </Screen>
     );
   }
 
   return (
-    <KeyboardAvoidingView style={s.screen} behavior="padding">
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={s.h2}>Check-in</Text>
-        <Pressable onPress={onCancel} hitSlop={12}>
-          <Text style={s.mute}>Cancel</Text>
-        </Pressable>
-      </View>
-      <Text style={[s.mute, { marginTop: 4 }]}>
-        Question {Math.min(idx + 1, questions.length)} of {questions.length}
-      </Text>
-      <ScrollView style={{ flex: 1, marginTop: 12 }} contentContainerStyle={{ gap: 10, paddingBottom: 12 }}>
-        {turns.map((t, i) => (
-          <View
-            key={i}
-            style={{
-              alignSelf: t.who === 'q' ? 'flex-start' : 'flex-end',
-              maxWidth: '86%',
-              backgroundColor: t.who === 'q' ? c.glowFill : "#2a1411",
-              borderRadius: 14,
-              padding: 11,
-            }}
-          >
-            <Text style={s.body}>{t.text}</Text>
-          </View>
-        ))}
-      </ScrollView>
-      {mic.error ? <Text style={[s.mute, { color: c.red, marginBottom: 8 }]}>{mic.error}</Text> : null}
-      <TextInput
-        style={[s.input, { minHeight: 64 }]}
-        multiline
-        placeholder={mic.listening ? 'Listening…' : 'Speak or type your answer'}
-        placeholderTextColor={c.mute}
-        value={mic.text}
-        onChangeText={mic.setText}
-      />
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 24 }}>
-        <Pressable
-          style={[s.btn, { flex: 1, backgroundColor: mic.listening ? c.red : c.text }]}
-          onPress={mic.listening ? mic.stop : mic.start}
-        >
-          <Text style={[s.btnText, mic.listening && { color: '#fff' }]}>{mic.listening ? 'Stop' : 'Talk'}</Text>
-        </Pressable>
-        <Pressable style={[s.ghost, { flex: 1 }]} onPress={() => submit(mic.text)}>
-          <Text style={s.ghostText}>{mic.text.trim() ? 'Next' : 'Skip'}</Text>
-        </Pressable>
-      </View>
-    </KeyboardAvoidingView>
+    <Screen>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Heading>Check-in</Heading>
+          <Pressable onPress={onCancel} hitSlop={12}>
+            <Label style={{ color: c.glow }}>Cancel</Label>
+          </Pressable>
+        </View>
+        <Label style={{ marginTop: 6, marginBottom: 14 }}>
+          Question {Math.min(idx + 1, questions.length)} of {questions.length}
+        </Label>
+        <Panel label="Question">
+          <Text style={s.body}>{current}</Text>
+        </Panel>
+        <View style={{ alignItems: 'center', marginVertical: 14 }}>
+          <VoiceRing mode="live" level={mic.level} size={150} onPress={mic.listening ? mic.stop : mic.start} />
+          <Label style={{ marginTop: 6 }}>{mic.listening ? 'Listening · tap to stop' : 'Tap ring to talk'}</Label>
+        </View>
+        {mic.error ? <Text style={[s.mute, { color: c.red, marginBottom: 8 }]}>{mic.error}</Text> : null}
+        <Panel label="Transcript" style={{ flex: 1, marginBottom: 10 }}>
+          <HudInput
+            multiline
+            style={{ flex: 1, borderWidth: 0, backgroundColor: 'transparent', padding: 0, textAlignVertical: 'top' }}
+            placeholder="Speak or type your answer"
+            value={mic.text}
+            onChangeText={mic.setText}
+          />
+          {mic.listening ? <Cursor /> : null}
+        </Panel>
+        <View style={{ marginBottom: 24 }}>
+          <HudButton title="■ Done · Next" onPress={() => submit(mic.text)} />
+        </View>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
