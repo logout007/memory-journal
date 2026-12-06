@@ -319,7 +319,8 @@ function Ask({ journal, api, embedder, onOpen }: { journal: Journal; api: Api; e
               <>
                 <p className="bubble them">{t.answer ?? (t.hits.length ? 'Here is what I found in your journal:' : "I couldn't find anything about that in your journal.")}</p>
                 {t.error && <p className="error small">The model could not answer ({t.error}). The matching entries are below.</p>}
-                {t.hits.length > 0 && (
+                {/* Sources only as a fallback, when the model couldn't answer. */}
+                {!t.answer && t.hits.length > 0 && (
                   <ul className="sources">
                     {t.hits.slice(0, 3).map((h, j) => (
                       <li key={j}>
