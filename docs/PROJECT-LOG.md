@@ -20,6 +20,7 @@ Last updated: **2026-12-06**.
 - **Tests:** `npm test` at the root (core, crypto, mobile, server, web) and `npm run typecheck`
   all pass at the last entry below.
 - **Nothing is in progress.** The owner is away for about a week (from 2026-12-06).
+- **One entry per day:** check-ins and "Just talk" notes merge into the day's entry (see the log entry below).
 
 ## Where things are
 
@@ -32,6 +33,8 @@ Last updated: **2026-12-06**.
 | HUD redesign plan (10 tasks) | [docs/superpowers/plans/2026-12-06-hud-ui.md](superpowers/plans/2026-12-06-hud-ui.md) |
 | Phone UI kit (theme, panels, voice ring…) | `apps/mobile/src/ui/` |
 | Shared mood / heatmap / on-this-day logic | `packages/core/src/calendar.ts` |
+| One-entry-per-day design + plan | [spec](superpowers/specs/2026-12-06-day-entry-checkins-design.md), [plan](superpowers/plans/2026-12-06-day-entry-checkins.md) |
+| Day merge rules / session save | `apps/mobile/src/core/filer.ts` (`mergeDay`), `apps/mobile/src/services/daySession.ts` |
 
 ## Accounts and secrets (no values here, ever)
 
@@ -73,6 +76,7 @@ Last updated: **2026-12-06**.
 7. Website answers are **one short sentence**. Journal entries show under the answer only when the model can't answer.
 8. **HUD Terminal look**, with Skia + Reanimated for the phone graphics. The owner chose Skia over a lighter SVG option.
 9. Each day gets a **mood score from 1 to 10**, set on the phone by the on-device LLM. It never goes to the server or into recall.
+11. **One entry per day.** Every guided check-in or Just talk note merges into that date's newest entry. Guided skips questions already answered in a guided session today; quick notes never remove questions. Entries from before this rule count as one full guided check-in.
 10. "USE PIN" is always offered on the lock screen. This is the same real security as before: biometric is tried first, and the vault erases the PIN slot after 10 wrong tries.
 
 ## Known issues and open items
@@ -121,3 +125,20 @@ Last updated: **2026-12-06**.
   - unreadable PIN warnings
 - A final preview APK is installed on the phone and launches cleanly. The owner checked it: "all good".
 - The owner is away for about a week after this.
+
+### 2026-12-06 (later): logo, heatmap width, one entry per day
+- **New logo:** a neural constellation (five linked nodes around a glowing core, no brackets).
+  - It's used for the app icon, adaptive icon, monochrome icon, splash and favicon, and in the website favicon, header and side menu.
+  - The generator script was a one-off and isn't kept. Edit `apps/web/public/logo.svg` / `favicon.svg` by hand if needed.
+- **Website heatmap:** fills the full width with no scrollbar. The Heatmap tab drops the 820 px cap on desktop.
+- **One entry per day + Just talk:** the owner found that a second check-in asked all 7 questions again.
+  - Guided check-in now asks only the questions not yet answered in a guided check-in today.
+  - The new **Just talk · quick note** button files a free note into today's fields.
+  - Everything merges into one entry, and the heatmap and entry views show "N check-ins".
+  - It was built with a reviewer per task and a final review. The final review led to these fixes:
+    - the crash-safety save is now queued to Drive
+    - mood-score uploads use the fresh entry
+    - a failed save shows an error and can be retried without merging twice
+- **Open (low risk):**
+  - a check-in started before midnight and saved after lands on the next day
+  - if the model is missing, a merge leaves the day unscored until the next unlock with the model
