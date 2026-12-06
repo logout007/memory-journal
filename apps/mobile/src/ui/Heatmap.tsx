@@ -16,18 +16,24 @@ export function Heatmap({ days, onOpen }: { days: HeatDay[][]; onOpen: (entryId:
       {days.map((col, ci) => (
         <View key={ci} style={{ gap: GAP }}>
           {col.map((d) => {
+            const lit = d.level === 4;
             const cell = (
-              <View
-                style={{
-                  width: size,
-                  height: size,
-                  borderRadius: 2,
-                  backgroundColor: heatFill(d.level),
-                  borderWidth: 1,
-                  borderColor: d.level === -1 ? c.glowDim : d.level === 4 ? c.bright : 'transparent',
-                  ...(d.level === 4 ? { elevation: 6, shadowColor: c.glow } : null),
-                }}
-              />
+              <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+                {lit ? (
+                  <View style={{ position: 'absolute', left: -2, top: -2, right: -2, bottom: -2, borderRadius: 4, backgroundColor: c.glowDim }} />
+                ) : null}
+                <View
+                  style={{
+                    width: size,
+                    height: size,
+                    borderRadius: 2,
+                    backgroundColor: heatFill(d.level),
+                    borderWidth: 1,
+                    borderColor: d.level === -1 ? c.glowDim : 'transparent',
+                    ...(lit ? { shadowColor: c.glow, shadowOpacity: 1, shadowRadius: 6 } : null),
+                  }}
+                />
+              </View>
             );
             return d.entryId ? (
               <Pressable key={d.date} onPress={() => onOpen(d.entryId!)} accessibilityLabel={`Entry ${d.date}`}>

@@ -11,10 +11,9 @@ import { saveEntry } from '../services/db';
 import { commitEntry } from '../services/session';
 import { Heading, HudButton, HudInput, Label, Panel, Screen } from '../ui/hud';
 import { c, s } from '../ui/theme';
+import { LevelBars } from '../ui/LevelBars';
 import { Cursor } from '../ui/TypeOut';
 import { VoiceRing } from '../ui/VoiceRing';
-
-type Turn = { who: 'q' | 'a'; text: string };
 
 export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCancel: () => void }) {
   useEffect(() => {
@@ -25,7 +24,7 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
   const [idx, setIdx] = useState(0);
   const [extra, setExtra] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
-  const [turns, setTurns] = useState<Turn[]>([{ who: 'q', text: questions[0].text }]);
+  const [last, setLast] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const mic = useDictation();
 
@@ -37,7 +36,7 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
     const text = raw.trim() || 'skip';
     const nextAnswers = [...answers, { field, question: current, text }];
     setAnswers(nextAnswers);
-    const nextTurns: Turn[] = [...turns, { who: 'a', text }];
+    setLast(text);
     mic.reset('');
 
     // One model follow-up per question at most, only for rich answers.
@@ -45,7 +44,6 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
       const fu = await followUp(current, text);
       if (fu) {
         setExtra(fu);
-        setTurns([...nextTurns, { who: 'q', text: fu }]);
         return;
       }
     }
@@ -53,9 +51,7 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
     const n = idx + 1;
     if (n < questions.length) {
       setIdx(n);
-      setTurns([...nextTurns, { who: 'q', text: questions[n].text }]);
     } else {
-      setTurns(nextTurns);
       await finish(nextAnswers);
     }
   };
@@ -93,7 +89,15 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
         <Label style={{ marginTop: 6, marginBottom: 14 }}>
           Question {Math.min(idx + 1, questions.length)} of {questions.length}
         </Label>
-        <Panel label="Question">
+        {last ? (
+          <View style={{ marginBottom: 10 }}>
+            <Label>Last answer</Label>
+            <Text style={[s.mute, { marginTop: 2 }]} numberOfLines={1}>
+              {last}
+            </Text>
+          </View>
+        ) : null}
+        <Panel label={extra ? 'Follow-up' : 'Question'}>
           <Text style={s.body}>{current}</Text>
         </Panel>
         <View style={{ alignItems: 'center', marginVertical: 14 }}>
@@ -111,6 +115,7 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
           />
           {mic.listening ? <Cursor /> : null}
         </Panel>
+        <LevelBars level={mic.level} active={mic.listening} />
         <View style={{ marginBottom: 24 }}>
           <HudButton title="■ Done · Next" onPress={() => submit(mic.text)} />
         </View>

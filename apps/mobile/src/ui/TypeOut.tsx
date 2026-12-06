@@ -15,6 +15,7 @@ import { useReducedMotion } from './motion';
 import { s } from './theme';
 
 const MS_PER_CHAR = 25;
+const MAX_MS = 1500;
 
 /** Blinking block cursor; static under reduced motion. */
 export function Cursor({ active = true }: { active?: boolean }) {
@@ -46,7 +47,7 @@ export function TypeOut({ text }: { text: string }) {
     }
     setN(0);
     progress.value = 0;
-    progress.value = withTiming(text.length, { duration: text.length * MS_PER_CHAR, easing: Easing.linear });
+    progress.value = withTiming(text.length, { duration: Math.min(text.length * MS_PER_CHAR, MAX_MS), easing: Easing.linear });
     return () => cancelAnimation(progress);
   }, [text, reduced, progress]);
 
