@@ -7,6 +7,8 @@ only your question plus a few matching snippets to the LLM.
 
 **Setting it up (Google sign-in, Groq, Atlas, Render, EAS): see [SETUP.md](SETUP.md).**
 
+**Picking the project up later? Start with [docs/PROJECT-LOG.md](docs/PROJECT-LOG.md)**: current state, decisions, how to build and debug, and open items.
+
 ## Layout
 
 ```
