@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { sessionQuestions, isSkip } from '../core/questions';
 import { transcriptOf, type Answer } from '../core/filer';
 import { emptyEntry, type Entry } from '@memory-journal/core';
 import { useDictation } from '../services/speech';
-import { fileEntry, followUp, releaseModel } from '../services/llm';
+import { fileEntry, followUp, releaseModel, setCheckInActive } from '../services/llm';
 import { saveEntry } from '../services/db';
 import { commitEntry } from '../services/session';
 import { c, s } from '../ui/theme';
@@ -13,6 +13,10 @@ import { c, s } from '../ui/theme';
 type Turn = { who: 'q' | 'a'; text: string };
 
 export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCancel: () => void }) {
+  useEffect(() => {
+    setCheckInActive(true);
+    return () => setCheckInActive(false);
+  }, []);
   const questions = useMemo(() => sessionQuestions(Date.now()), []);
   const [idx, setIdx] = useState(0);
   const [extra, setExtra] = useState<string | null>(null);

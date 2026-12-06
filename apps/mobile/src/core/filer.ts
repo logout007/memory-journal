@@ -112,6 +112,12 @@ export function parseScore(v: unknown): number | null {
   return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 10 ? n : null;
 }
 
+/** A model reply counts only if it is a bare integer (optional trailing period). */
+export function scoreFromReply(text: string): number | null {
+  const m = /^(\d+)\.?$/.exec(text.trim());
+  return m ? parseScore(m[1]) : null;
+}
+
 /** Prompt to score a day from an already-filed entry. */
 export function scorePrompt(e: Entry): { system: string; user: string } {
   const lines = [

@@ -1,6 +1,6 @@
 import { initLlama, type LlamaContext } from 'llama.rn';
 import { Directory, File, Paths } from 'expo-file-system';
-import { extractJson, llmFilePrompt, mergeLlm, parseScore, ruleFile, scorePrompt, type Answer } from '../core/filer';
+import { extractJson, llmFilePrompt, mergeLlm, scoreFromReply, ruleFile, scorePrompt, type Answer } from '../core/filer';
 import type { Entry } from '@memory-journal/core';
 
 /** Qwen2.5 0.5B Instruct, 4-bit (~400 MB). Downloaded once on Wi-Fi, never bundled in the APK. */
@@ -23,6 +23,12 @@ export async function downloadModel(): Promise<void> {
 }
 
 let ctx: LlamaContext | null = null;
+let checkInActive = false;
+/** The CheckIn screen sets this while mounted so background scoring never shares or releases its model. */
+export const setCheckInActive = (v: boolean) => {
+  checkInActive = v;
+};
+export const isCheckInActive = () => checkInActive;
 
 /** Load only for a check-in; release afterwards to keep RAM low. */
 async function load(): Promise<LlamaContext | null> {
@@ -76,7 +82,7 @@ export async function scoreMood(e: Entry): Promise<number | null> {
       n_predict: 8,
       temperature: 0,
     });
-    return parseScore(res.text.trim().match(/\d+/)?.[0]);
+    return scoreFromReply(res.text);
   } catch {
     return null;
   }

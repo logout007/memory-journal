@@ -10,11 +10,11 @@ import { Settings } from './src/screens/Settings';
 import { Home } from './src/screens/Home';
 import { CheckIn } from './src/screens/CheckIn';
 import { EntryView } from './src/screens/EntryView';
-import { pendingEntries, unscoredEntries } from './src/services/db';
-import { fileEntry, modelInstalled, releaseModel, scoreMood } from './src/services/llm';
-import { commitEntry, endSession, startSession } from './src/services/session';
+import { pendingEntries, saveEntry, unscoredEntries } from './src/services/db';
+import { fileEntry, isCheckInActive, modelInstalled, releaseModel, scoreMood } from './src/services/llm';
+import { commitEntry, endSession, sessionKey, startSession } from './src/services/session';
 import { hasJournalKey } from './src/services/vault';
-import { flushQuietly, registerBackgroundSync } from './src/services/sync';
+import { flushQuietly, queueEntry, registerBackgroundSync } from './src/services/sync';
 import { downloadSearchModelOnWifi, indexPending } from './src/services/embed';
 import { c } from './src/ui/theme';
 import type { Entry } from '@memory-journal/core';
@@ -90,22 +90,27 @@ export default function App() {
       }
       // Score each day's mood on-device, newest first; older entries backfill 20 at a time.
       if (modelInstalled()) {
+        const tried = new Set<string>(); // each entry is tried at most once per unlock
         try {
-          for (;;) {
-            let scored = 0;
-            for (const e of await unscoredEntries(20)) {
+          scoring: for (;;) {
+            const batch = (await unscoredEntries(20 + tried.size)).filter((e) => !tried.has(e.id)).slice(0, 20);
+            if (batch.length === 0) break;
+            for (const e of batch) {
+              if (isCheckInActive()) break scoring;
+              tried.add(e.id);
               const mood_score = await scoreMood(e);
               if (mood_score === null) continue;
-              await commitEntry({ ...e, mood_score });
-              scored++;
+              const scoredEntry = { ...e, mood_score };
+              const rev = await saveEntry(scoredEntry);
+              await queueEntry(sessionKey(), scoredEntry, rev).catch(() => {});
             }
-            if (scored === 0) break;
           }
         } catch {
           // Scoring is best effort; stop cleanly.
         }
       }
-      await releaseModel();
+      // Search indexing runs once below, after the model is released.
+      if (!isCheckInActive()) await releaseModel();
       await flushQuietly();
       await registerBackgroundSync().catch(() => {});
       if (await downloadSearchModelOnWifi()) await indexPending();

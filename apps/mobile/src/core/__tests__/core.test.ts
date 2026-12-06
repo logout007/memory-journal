@@ -1,6 +1,6 @@
 import { emptyEntry, filledCount, localDate, type Entry } from '@memory-journal/core';
 import { sessionQuestions, isSkip, QUESTIONS } from '../questions';
-import { ruleFile, splitList, extractJson, mergeLlm, transcriptOf, parseScore, scorePrompt, llmFilePrompt, type Answer } from '../filer';
+import { ruleFile, splitList, extractJson, mergeLlm, transcriptOf, parseScore, scoreFromReply, scorePrompt, llmFilePrompt, type Answer } from '../filer';
 import { chunkEntry, splitWithOverlap } from '@memory-journal/core';
 import { NUDGES, NUDGE_HOURS, nudgeFor } from '../nudges';
 
@@ -84,6 +84,11 @@ describe('mood score', () => {
     expect(parseScore(7)).toBe(7);
     expect(parseScore('7')).toBe(7);
     for (const v of [7.5, 0, 11, 'seven', null, undefined]) expect(parseScore(v)).toBeNull();
+  });
+  it('scoreFromReply only accepts a bare integer', () => {
+    expect(scoreFromReply('7')).toBe(7);
+    expect(scoreFromReply(' 8. ')).toBe(8);
+    for (const v of ['1/10', '7.5', 'Score: 7', '']) expect(scoreFromReply(v)).toBeNull();
   });
   it('mergeLlm takes the score alongside other fields', () => {
     const ruled = ruleFile(base(), answers);
