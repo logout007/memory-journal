@@ -1,4 +1,4 @@
-import { parseQuery, searchChunks, type Hit } from '@memory-journal/core';
+import { focusHits, parseQuery, searchChunks, type Hit } from '@memory-journal/core';
 import { searchableChunks } from './db';
 import { embed, searchModelInstalled } from './embed';
 
@@ -17,5 +17,5 @@ export async function searchJournal(question: string, k = 20, today = new Date()
       qv = null;
     }
   }
-  return searchChunks(await searchableChunks(), q, qv, { k });
+  return focusHits(searchChunks(await searchableChunks(), q, qv, { k }));
 }

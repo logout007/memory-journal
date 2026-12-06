@@ -321,13 +321,14 @@ function Ask({ journal, api, embedder, onOpen }: { journal: Journal; api: Api; e
                 {t.error && <p className="error small">The model could not answer ({t.error}). The matching entries are below.</p>}
                 {t.hits.length > 0 && (
                   <ul className="sources">
-                    {t.hits.map((h, j) => (
+                    {t.hits.slice(0, 3).map((h, j) => (
                       <li key={j}>
                         <button className="source" onClick={() => onOpen(h.entry_id)}>
                           <span className="meta">
-                            {prettyDate(h.date)} · {h.field}
+                            {prettyDate(h.date)}
+                            {h.field === 'raw' || h.field === 'entry' ? '' : ` · ${h.field}`}
                           </span>
-                          <span className="snip">{h.text}</span>
+                          <span className="snip">{h.text.length > 180 ? `${h.text.slice(0, 180).trimEnd()}…` : h.text}</span>
                         </button>
                       </li>
                     ))}

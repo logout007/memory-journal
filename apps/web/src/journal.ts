@@ -11,6 +11,7 @@ import {
 import {
   RECALL_LIMITS,
   chunkEntry,
+  focusHits,
   localDate,
   openRemote,
   parseQuery,
@@ -123,7 +124,7 @@ export async function ask(
 ): Promise<Answer> {
   const q = parseQuery(question, today);
   const [qv] = await embedder.embed([q.text || question]);
-  const hits = searchChunks(journal.chunks, q, qv ?? null, { k: RECALL_LIMITS.snippets });
+  const hits = focusHits(searchChunks(journal.chunks, q, qv ?? null, { k: RECALL_LIMITS.snippets }));
   if (!hits.length) return { hits, answer: null, error: null };
   const snippets = hits.map((h) => ({ date: h.date, field: h.field, text: h.text.slice(0, RECALL_LIMITS.snippetChars) }));
   try {

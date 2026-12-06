@@ -88,3 +88,13 @@ export function searchChunks(chunks: SearchChunk[], q: ParsedQuery, queryVector:
   }
   return out;
 }
+
+/**
+ * Keep the hits worth showing and sending: when any filled field matched, drop the
+ * whole-transcript ('raw') and whole-entry chunks, which repeat the same text at length.
+ * They stay only when nothing more specific matched.
+ */
+export function focusHits(hits: Hit[]): Hit[] {
+  const specific = hits.filter((h) => h.field !== 'raw' && h.field !== 'entry');
+  return specific.length ? specific : hits;
+}
