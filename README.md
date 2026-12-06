@@ -5,19 +5,19 @@ The phone is the source of truth. Plain text never leaves your devices: the Driv
 backup is AES-256-GCM ciphertext. The recall website decrypts in the browser and sends
 only your question plus a few matching snippets to the LLM.
 
-**Setting it up (Google Cloud, OAuth, Groq, Atlas, Cloud Run, EAS): see [SETUP.md](SETUP.md).**
+**Setting it up (Google sign-in, Groq, Atlas, Render, EAS): see [SETUP.md](SETUP.md).**
 
 ## Layout
 
 ```
 apps/
   mobile/   Expo SDK 58 Android app (EAS builds)
-  server/   Express API on Cloud Run: Google sign-in, device sessions, key vault, Groq recall proxy, audit log
+  server/   Express API (Docker, on Render): Google sign-in, device sessions, key vault, Groq recall proxy, audit log
   web/      Recall website (Vite + React), served by the server; decrypts and searches in the browser
 packages/
   crypto/   Encryption spec + implementation shared by all three (SPEC.md, test vectors)
   core/     Shared template, chunker, question parser, MiniLM tokenizer, hybrid search, Drive client + sync
-Dockerfile, cloudbuild.yaml   one image: API + website
+Dockerfile, render.yaml       one image: API + website, deployed free on Render
 ```
 
 ## How the pieces fit

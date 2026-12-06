@@ -1,7 +1,7 @@
-# One image for Cloud Run: the API (apps/server) plus the static recall site (apps/web).
+# One image (Render, or any Docker host): the API (apps/server) plus the static recall site (apps/web).
 #   docker build --build-arg VITE_GOOGLE_CLIENT_ID=<web client id> -t memory-journal .
-# Secrets (JWT_SECRET, MONGODB_URI, GROQ_API_KEY) are NOT baked in; Cloud Run injects
-# them from Secret Manager at runtime. See SETUP.md.
+# Secrets (JWT_SECRET, MONGODB_URI, GROQ_API_KEY) are NOT baked in; the host injects
+# them as environment variables at runtime. See SETUP.md.
 
 # ---------------------------------------------------------------- build
 FROM node:22-slim AS build

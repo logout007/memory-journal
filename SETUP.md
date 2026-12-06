@@ -1,208 +1,162 @@
 # Setup: accounts, keys and deploy
 
 Do all of this signed in as the **new Google account** made for this project.
-It owns the Cloud project, the Drive backup, Groq and Atlas, and it is the
+It owns the Google Cloud project, the Drive backup, Groq and Atlas, and it is the
 only account the server lets in. GitHub stays on your usual account.
 
-Keys and passwords never go in chat or in git. They go in Secret Manager
-(for the server) or a local `.env` file (gitignored).
+Keys and passwords never go in chat or in git. They go into Render's environment
+settings (for the server) or a local `.env` file (gitignored).
+
+**No billing is needed anywhere.** Google Cloud is used only for sign-in and the Drive
+permission (both free, no card). The server runs on Render's free plan.
 
 Placeholders used below:
 
 | Placeholder | Meaning |
 | --- | --- |
-| `PROJECT_ID` | your Google Cloud project id |
 | `you@gmail.com` | the new project account |
-| `SITE` | where the website will live, e.g. `https://memory-journal-xxxx.a.run.app` (known after step 7) |
-| `WEB_CLIENT_ID` | the Web OAuth client id from step 3 |
-
-Commands are PowerShell, run from the repo root unless noted.
+| `SITE` | the server's address on Render, e.g. `https://memory-journal-xxxx.onrender.com` (known after part 3) |
+| `WEB_CLIENT_ID` | the Web OAuth client id from step 4. It's public, not a secret |
 
 ---
 
-## 1. Google Cloud project
+## Part 1: Google Cloud (no billing)
 
-1. Go to <https://console.cloud.google.com>, create a project (e.g. `memory-journal`), and note its **project id**.
-2. **Billing**: link a billing account. Cloud Run needs one, even though one person's use stays in the free tier.
-   Set a budget alert (Billing → Budgets) at something like ₹200 so a surprise can't grow.
-3. Install the gcloud CLI (<https://cloud.google.com/sdk/docs/install>), then:
+Everything here is in the web console at <https://console.cloud.google.com>. The gcloud CLI isn't needed.
 
-```powershell
-gcloud auth login
-gcloud config set project PROJECT_ID
-gcloud services enable drive.googleapis.com run.googleapis.com secretmanager.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com
-```
+1. **Create a project**: top bar → project picker → **New project** → name it `memory-journal`. Skip billing if asked.
+2. **Turn on the Drive API**: APIs & Services → **Library** → search "Google Drive API" → **Enable**.
+3. **Sign-in screen**: go to **Google Auth Platform** (also listed as APIs & Services → OAuth consent screen) → **Get started**.
+   - **Branding**: app name `Memory Journal`, support email = the project account, developer contact = the same.
+   - **Audience**: External. Under **Test users**, add `you@gmail.com`.
+   - **Data access** → **Add or remove scopes**: tick `openid`, `.../auth/userinfo.email`, and `.../auth/drive.file`, then **Update** and **Save**.
+     `drive.file` only lets the app see files it made itself, not the rest of your Drive.
+   - Back on **Audience**, press **Publish app**. Otherwise Google signs you out every 7 days.
+     `drive.file` is a non-sensitive scope, so publishing needs no review. Nobody else can use the app
+     anyway: the server only lets in `ALLOWED_EMAIL`.
+4. **Web sign-in client**: Google Auth Platform → **Clients** → **Create client** → *Web application*, name `web`.
+   - Authorized JavaScript origins: `http://localhost:5173` for now
+   - Authorized redirect URIs: `http://localhost:5173/` (keep the trailing slash)
+   - **Create**, then copy the **Client ID**. That is `WEB_CLIENT_ID`.
 
-## 2. OAuth consent screen
+   You come back here after part 3 to add `SITE`, and after part 4 to create the Android client.
 
-Console → **Google Auth Platform** (APIs & Services → OAuth consent screen).
+## Part 2: Groq and MongoDB Atlas
 
-1. **Branding**: app name `Memory Journal`, support email = the project account.
-2. **Audience**: External. Add `you@gmail.com` as a **test user**.
-3. **Data access** → Add scopes: `openid`, `.../auth/userinfo.email`, and `.../auth/drive.file`.
-   `drive.file` only lets the app see files it created itself, not the rest of your Drive.
+5. **Groq** (the AI that writes the website's answers):
+   - Sign in at <https://console.groq.com> with the project account.
+   - **API Keys** → **Create API key**. Keep that tab open: you paste the key into Render in step 9.
+   - **Settings → Data controls**: turn on **Zero Data Retention** if your plan offers it.
+     Either way, only your question and up to 8 short snippets are ever sent.
+6. **MongoDB Atlas** (you already have the cluster):
+   - **Database Access** → **Add new database user**: username `journal`, **Autogenerate secure password** (copy it), and under
+     *Built-in role* pick **Read and write to any database**. To be stricter, use *Specific privileges* → `readWrite` on `memory_journal`.
+   - **Network Access** → **Add IP address** → **Allow access from anywhere** (`0.0.0.0/0`). Render's free plan has no fixed IP;
+     the long random password is what protects the database.
+   - **Database** → **Connect** → **Drivers** → copy the link
+     (`mongodb+srv://journal:<password>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority`)
+     and put the password in place of `<password>`. Keep it ready for step 9.
 
-While the app is in **Testing**, Google may make you sign in again every 7 days.
-Because `drive.file` is a non-sensitive scope, you can press **Publish app** to move it to
-production without Google's review. Nobody else can use it anyway: the server only
-accepts `ALLOWED_EMAIL`.
+The server creates its own collections: `sessions`, `key_bundles`, and `audit` (entries are deleted after 365 days).
 
-## 3. OAuth clients
+## Part 3: The server on Render (free)
 
-Console → Google Auth Platform → **Clients** → Create client.
+7. Sign up at <https://render.com>. Use the project Google account; the email doesn't matter much.
+8. **New** → **Blueprint** → connect GitHub → give Render access to the `memory-journal` repo → select it.
+   Render reads [`render.yaml`](render.yaml) and shows one service, `memory-journal` (free plan, Docker).
+9. It asks for the values the blueprint leaves blank:
 
-**Web application** (used by the website *and* as the audience of the phone's ID token):
+   | Name | Value |
+   | --- | --- |
+   | `ALLOWED_EMAIL` | `you@gmail.com` |
+   | `GOOGLE_CLIENT_IDS` | `WEB_CLIENT_ID` |
+   | `VITE_GOOGLE_CLIENT_ID` | `WEB_CLIENT_ID` (same value) |
+   | `MONGODB_URI` | the Atlas link from step 6 |
+   | `GROQ_API_KEY` | the Groq key from step 5 |
 
-- Authorized JavaScript origins: `SITE` and `http://localhost:5173`
-- Authorized redirect URIs: `SITE/` and `http://localhost:5173/` (note the trailing slash)
+   `JWT_SECRET` is generated by Render itself, so you never see or type it.
+   Click **Apply**. The first build takes about 5–10 minutes.
+10. When it shows **Live**, copy the service URL at the top. That is `SITE`. Check it works:
+    - open `SITE/healthz`; it should show `{"ok":true}`
+    - in Render → **Logs** you should *not* see "MONGODB_URI is not set" or "GROQ_API_KEY is not set"
+11. Back in Google Cloud → **Clients** → `web`: add `SITE` to the JavaScript origins and `SITE/` to the redirect URIs, then **Save**.
+    Google can take a few minutes to apply it.
 
-Copy its client id. That is `WEB_CLIENT_ID`. It is a public identifier, not a secret.
-You will come back to add `SITE` once step 7 gives you the URL.
+Good to know about Render's free plan:
 
-**Android** (after the first EAS build in step 9 creates the signing key):
+- The server **sleeps after about 15 minutes** with no visitors. The next visit takes 30–60 seconds to wake it, then it's fast.
+  The phone hardly needs the server (only to back up your key), so you mostly notice this on the website.
+- **Every push to `main` redeploys automatically.**
+- To change a key later: Render → the service → **Environment** → edit → **Save, rebuild and deploy**.
 
-- Package name: `dev.pinaki.memoryjournal`
-- SHA-1: from `eas credentials` → Android → the keystore's SHA1 fingerprint
+## Part 4: Phone app (EAS)
 
-The Android client has no secret, and the app never uses its id directly. It only
-has to exist so that Google lets this signed app sign in.
+12. Make an account at <https://expo.dev>, then on your PC:
 
-## 4. Groq (the LLM for the website's answers)
+    ```powershell
+    npm install -g eas-cli
+    eas login
+    ```
 
-1. Sign in at <https://console.groq.com> with the project account.
-2. **API Keys** → create a key. Copy it straight into step 6; don't save it anywhere else.
-3. **Settings → Data controls**: turn on **Zero Data Retention** if your plan offers it.
-   Either way, only the question and up to 8 short snippets are ever sent.
+13. Inside `apps/mobile`, run:
 
-## 5. MongoDB Atlas (you already have the cluster)
+    ```powershell
+    eas init
+    ```
 
-1. **Database Access** → add a user with a generated password, and give it
-   *readWrite* on the database `memory_journal` only (not admin).
-2. **Network Access**: Cloud Run has no fixed outgoing IP, so allow `0.0.0.0/0`.
-   The long random password is what protects it. A static IP needs Cloud NAT, which costs money.
-3. **Connect → Drivers** gives a URI like
-   `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority`.
+    It adds a project id to `app.json`. Tell me and I'll commit it, or commit it yourself.
+14. Give the app its two settings (run in `apps/mobile`):
 
-The server creates its collections and indexes itself: `sessions`, `key_bundles`,
-and `audit` (entries are deleted automatically after 365 days).
+    ```powershell
+    eas env:create --name EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID --value WEB_CLIENT_ID --environment preview --environment production --visibility plaintext
+    eas env:create --name EXPO_PUBLIC_API_URL --value SITE --environment preview --environment production --visibility plaintext
+    ```
 
-## 6. Secrets → Secret Manager
+15. Build it in the cloud (10–20 minutes):
 
-```powershell
-# A random 48-byte JWT signing key, written straight into Secret Manager (never shown)
-$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
-[Convert]::ToBase64String($b) | gcloud secrets create jwt-secret --data-file=-
+    ```powershell
+    eas build --platform android --profile preview
+    ```
 
-# Paste the Atlas URI and Groq key when prompted. Read-Host -AsSecureString keeps them off screen and out of history.
-$s = Read-Host "Atlas URI" -AsSecureString;  [Net.NetworkCredential]::new('', $s).Password | gcloud secrets create mongodb-uri --data-file=-
-$s = Read-Host "Groq API key" -AsSecureString; [Net.NetworkCredential]::new('', $s).Password | gcloud secrets create groq-api-key --data-file=-
-```
+    When it asks to generate an Android keystore, say **yes**.
+16. Get the phone app's fingerprint:
 
-Let Cloud Run's service account read them:
+    ```powershell
+    eas credentials
+    ```
 
-```powershell
-$sa = "$(gcloud projects describe PROJECT_ID --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
-foreach ($n in 'jwt-secret','mongodb-uri','groq-api-key') { gcloud secrets add-iam-policy-binding $n --member="serviceAccount:$sa" --role=roles/secretmanager.secretAccessor }
-```
+    Choose Android → `preview` → copy the **SHA1** fingerprint.
+17. Google Cloud → **Clients** → **Create client** → *Android*:
+    - Package name: `dev.pinaki.memoryjournal`
+    - SHA-1: the value from step 16
 
-## 7. Build and deploy to Cloud Run
+    The Android client has no secret, and the app never uses its id. It only has to exist so Google lets this app sign in.
+18. Install the APK from the link EAS printed (open it on the phone, allow installs from your browser).
 
-`asia-south1` (Mumbai) is used here. Any region works.
+## Part 5: First run
 
-```powershell
-gcloud artifacts repositories create memory-journal --repository-format=docker --location=asia-south1
-gcloud builds submit --config cloudbuild.yaml --substitutions=_VITE_GOOGLE_CLIENT_ID=WEB_CLIENT_ID,_REGION=asia-south1
-gcloud run deploy memory-journal `
-  --image asia-south1-docker.pkg.dev/PROJECT_ID/memory-journal/app:latest `
-  --region asia-south1 --allow-unauthenticated `
-  --min-instances 0 --max-instances 2 --memory 512Mi `
-  --set-env-vars "ALLOWED_EMAIL=you@gmail.com,GOOGLE_CLIENT_IDS=WEB_CLIENT_ID" `
-  --set-secrets "JWT_SECRET=jwt-secret:latest,MONGODB_URI=mongodb-uri:latest,GROQ_API_KEY=groq-api-key:latest"
-```
+19. On the phone, set up a fingerprint first (Settings → Security).
+20. Open the app → **Start a new journal**:
+    - choose a passphrase
+    - **write the recovery code on paper** (it is shown only once)
+    - choose a 6–12 digit PIN
+    - confirm with your fingerprint
+21. **Settings → Google Drive backup → Sign in and turn on.** This uploads the encrypted journal, plus your key
+    bundle (to Drive, and to the server as a second copy).
+22. On Wi-Fi the app downloads the 23 MB search model by itself (or use **Settings → Smart search**).
+23. **Settings → Nudges** to get reminders.
+24. Open `SITE` in a browser:
+    - **Sign in with Google**
+    - enter your passphrase. It never leaves the browser.
+    - ask something
 
-`--allow-unauthenticated` only means Cloud Run doesn't add its own IAM check. The app
-does its own: a Google ID token for `ALLOWED_EMAIL`, then short-lived session tokens.
-
-The command prints the service URL. That is `SITE`. Now:
-
-- add `SITE` and `SITE/` to the Web OAuth client (step 3)
-- open `SITE/healthz` and check it returns `{"ok":true}`
-
-To redeploy after code changes, run the `gcloud builds submit` and `gcloud run deploy` lines again.
-Optional settings: `GROQ_MODEL` (default `llama-3.3-70b-versatile`) and `ALLOWED_ORIGINS`
-(only needed if a site on *another* origin calls the API).
-
-## 8. Cloudflare (optional, for your own domain)
-
-The `*.run.app` URL already has HTTPS. To use your own domain through Cloudflare:
-
-1. Cloud Run → **Manage custom domains** (or a global load balancer, in regions without domain mapping) → map `journal.yourdomain`.
-2. In Cloudflare DNS, add the record Cloud Run shows, proxied (orange cloud), with SSL/TLS mode **Full (strict)**.
-3. Redeploy with `TRUST_PROXY=2` added to `--set-env-vars`, so rate limits see the real client IP behind Cloudflare and Google's front end.
-4. Add the new origin to the Web OAuth client, and use it as `EXPO_PUBLIC_API_URL`.
-
-## 9. Phone app (EAS)
-
-```powershell
-npm install -g eas-cli
-eas login
-```
-
-Then, in `apps/mobile`:
-
-```powershell
-eas init
-```
-
-`eas init` writes the project id into `app.json`. Commit that change.
-
-```powershell
-eas env:create --name EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID --value WEB_CLIENT_ID --environment development --environment preview --environment production --visibility plaintext
-eas env:create --name EXPO_PUBLIC_API_URL --value SITE --environment development --environment preview --environment production --visibility plaintext
-eas build --platform android --profile preview
-```
-
-The first build asks to generate an Android keystore: say yes. After that:
-
-```powershell
-eas credentials
-```
-
-Choose Android → `preview` (or `production`) → copy the **SHA1** into the Android OAuth client (step 3).
-
-Install the APK from the link EAS prints. On the phone:
-
-1. Enrol a fingerprint first (Settings → Security).
-2. Open the app → **Start a new journal**:
-   - Choose a passphrase.
-   - Write down the recovery code. It is shown only once.
-   - Choose a 6–12 digit PIN.
-   - Confirm with your fingerprint.
-3. **Settings → Google Drive backup → Sign in and turn on.** This uploads the encrypted
-   journal and the key bundle (to Drive, and to the server's key vault).
-4. On Wi-Fi, the app downloads the 23 MB search model by itself (or use **Settings → Smart search**).
-5. **Settings → Nudges** to get reminders.
-
-Use the `development` profile (`--profile development`) only if you want a dev client
-for `npx expo start`. It needs its own Android OAuth client if EAS gives it a different keystore.
-
-## 10. Use the website
-
-Open `SITE`:
-
-1. **Sign in with Google** using the project account.
-2. Enter your passphrase, or the recovery code. It never leaves the browser.
-3. Ask a question.
-
-The first visit downloads the search model (23 MB, cached after that). The site locks
-itself after 15 minutes idle. **Devices** lists every signed-in phone and browser; revoke
-a lost one there.
+    **Devices** lists every signed-in phone and browser; revoke a lost one there.
 
 ---
 
 ## Running locally
 
-These steps need no Google Cloud deploy.
+These steps need none of the above except `WEB_CLIENT_ID`.
 
 Build the shared packages first:
 
@@ -240,14 +194,14 @@ Verified here:
 - The website runs under its CSP in a browser.
 - Browser and Node produce identical MiniLM vectors.
 
-Needs the first EAS build and a real phone:
+Needs the first build and a real phone:
 
-- Google sign-in, which needs the OAuth clients above.
+- Google sign-in.
 - Drive upload from the background task.
 - ONNX Runtime on Hermes.
 - How long Argon2id takes on the phone. It is pure JS: expect roughly 10–60 s for the
-  passphrase and a few seconds for the PIN. If it's too slow, a native Argon2 module is the fix.
+  passphrase and a few seconds for the PIN.
 - The root-detection warning.
 
-The Docker image has not been built locally, because Docker isn't installed on this PC.
-Cloud Build (step 7) builds it.
+The Docker image is first built by Render (Docker isn't installed on this PC).
+If that build fails, the error is in Render → **Events** / **Logs**.
