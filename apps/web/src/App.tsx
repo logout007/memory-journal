@@ -407,9 +407,10 @@ function Ask({ journal, api, embedder, onOpen }: { journal: Journal; api: Api; e
 function HeatmapView({ journal, weeks, onOpen }: { journal: Journal; weeks: number; onOpen: (id: string) => void }) {
   const days = useMemo(() => heatmapDays(journal.entries, localDate(), weeks), [journal, weeks]);
   const moods = useMemo(() => new Map(journal.entries.map((e) => [e.id, e.mood_score])), [journal]);
+  const counts = useMemo(() => new Map(journal.entries.map((e) => [e.id, e.checkins])), [journal]);
   return (
     <div className="heat-wrap">
-      <Heatmap days={days} onOpen={onOpen} moods={moods} />
+      <Heatmap days={days} onOpen={onOpen} moods={moods} counts={counts} />
     </div>
   );
 }
@@ -475,6 +476,7 @@ function EntryModal({ entry, onClose }: { entry: Entry; onClose: () => void }) {
             Close
           </button>
         </div>
+        {entry.checkins > 1 && <div className="meta">{entry.checkins} check-ins</div>}
         <dl className="fields">
           {FIELDS.map((f) => {
             const v = entry[f];

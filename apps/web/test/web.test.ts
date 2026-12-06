@@ -118,3 +118,12 @@ describe('journal entry parsing', () => {
     expect(e!.id).toBe('a');
   });
 });
+
+describe('heatmap label', () => {
+  it('joins date, mood and check-in count with a middle dot', async () => {
+    const { heatLabel, fmtDate } = await import('../src/Heatmap');
+    expect(heatLabel('2026-12-01', 7, 3)).toBe(`${fmtDate('2026-12-01')} · mood 7/10 · 3 check-ins`);
+    expect(heatLabel('2026-12-01', null, 1)).toBe(fmtDate('2026-12-01'));
+    expect(heatLabel('2026-12-01')).toBe(fmtDate('2026-12-01'));
+  });
+});
