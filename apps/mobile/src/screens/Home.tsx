@@ -5,6 +5,7 @@ import { listEntries } from '../services/db';
 import { searchJournal } from '../services/search';
 import { downloadModel, modelInstalled } from '../services/llm';
 import { scheduleNudges } from '../services/notifications';
+import { BackupBanner } from '../ui/BackupBanner';
 import { c, s } from '../ui/theme';
 
 export function Home({ onCheckIn, onOpen, onSettings }: { onCheckIn: () => void; onOpen: (e: Entry) => void; onSettings: () => void }) {
@@ -46,6 +47,7 @@ export function Home({ onCheckIn, onOpen, onSettings }: { onCheckIn: () => void;
           <Text style={s.mute}>Settings</Text>
         </Pressable>
       </View>
+      <BackupBanner />
       <Text style={[s.mute, { marginBottom: 14 }]}>
         {doneToday ? 'Today is in. Go again if more happened.' : 'Nothing for today yet.'}
       </Text>

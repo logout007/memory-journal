@@ -5,6 +5,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { deriveFileKey, keyIdOf, newManifest, type KeyBundle, type Manifest } from '@memory-journal/crypto';
 import {
   DriveClient,
+  DriveError,
   keyBundleItem,
   openRemote,
   pullEntries,
@@ -16,7 +17,7 @@ import {
   type PulledEntry,
 } from '@memory-journal/core';
 import { Outbox, type OutboxStore } from '../core/outbox';
-import { accessToken } from './google';
+import { SignInNeededError, accessToken, dropAccessToken, signIn } from './google';
 import { allEntriesWithRev, entryRevs, getKv, importEntry, removeEntry, setKv } from './db';
 
 /**
@@ -26,6 +27,7 @@ import { allEntriesWithRev, entryRevs, getKv, importEntry, removeEntry, setKv } 
  */
 const BACKUP_ON = 'mj_backup_on';
 const LAST_SYNC = 'mj_last_sync';
+const NEEDS_SIGNIN = 'mj_needs_signin';
 export const SYNC_TASK = 'memory-journal-drive-upload';
 
 const outboxDir = () => new Directory(Paths.document, 'outbox');
@@ -67,9 +69,31 @@ async function manifestOf(keyId: string): Promise<Manifest> {
 /** Upload whatever is queued. Needs no key. Returns files sent, or throws. */
 export async function flush(): Promise<number> {
   if (!(await backupOn())) return 0;
-  const n = await outbox.flush(drive());
-  await SecureStore.setItemAsync(LAST_SYNC, String(Date.now()));
-  return n;
+  let lastToken = '';
+  const d = new DriveClient(async () => (lastToken = await accessToken()));
+  try {
+    const n = await outbox.flush(d);
+    await SecureStore.setItemAsync(LAST_SYNC, String(Date.now()));
+    await SecureStore.deleteItemAsync(NEEDS_SIGNIN);
+    return n;
+  } catch (e) {
+    if (e instanceof DriveError && e.status === 401 && lastToken) await dropAccessToken(lastToken);
+    if (e instanceof SignInNeededError || (e instanceof DriveError && e.status === 401)) {
+      await SecureStore.setItemAsync(NEEDS_SIGNIN, '1');
+      throw new SignInNeededError();
+    }
+    throw e;
+  }
+}
+
+/** True when uploads are paused until the user signs in to Google again. */
+export const needsSignIn = async () => (await backupOn()) && (await SecureStore.getItemAsync(NEEDS_SIGNIN)) === '1';
+
+/** Interactive re-sign-in, then upload everything that waited. Returns files sent, or null if cancelled. */
+export async function reconnectBackup(): Promise<number | null> {
+  if (!(await signIn())) return null;
+  await SecureStore.deleteItemAsync(NEEDS_SIGNIN);
+  return flush();
 }
 
 /** flush() without throwing, for fire-and-forget after a save. */

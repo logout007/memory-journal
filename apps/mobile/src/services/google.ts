@@ -17,6 +17,17 @@ function setup() {
   configured = true;
 }
 
+/**
+ * Google's permission lapsed (the OAuth app is in Testing mode, so Google ends the
+ * Drive grant about every 7 days) or the account was signed out. Nothing is lost:
+ * uploads wait in the outbox until the user signs in again.
+ */
+export class SignInNeededError extends Error {
+  constructor(message = 'Google sign-in has expired. Sign in again to resume backups.') {
+    super(message);
+  }
+}
+
 export interface GoogleUser {
   email: string;
   idToken: string;
@@ -41,8 +52,11 @@ async function silent(): Promise<boolean> {
   setup();
   if (GoogleSignin.getCurrentUser()) return true;
   if (!GoogleSignin.hasPreviousSignIn()) return false;
-  const r = await GoogleSignin.signInSilently();
-  return r.type === 'success';
+  try {
+    return (await GoogleSignin.signInSilently()).type === 'success';
+  } catch {
+    return false; // SIGN_IN_REQUIRED: the grant expired
+  }
 }
 
 export function signedInEmail(): string | null {
@@ -64,13 +78,22 @@ export async function isSignedIn(): Promise<boolean> {
 
 /** A fresh Drive access token (the library refreshes it as needed). */
 export async function accessToken(): Promise<string> {
-  if (!(await silent())) throw new Error('Not signed in to Google');
-  return (await GoogleSignin.getTokens()).accessToken;
+  if (!(await silent())) throw new SignInNeededError();
+  try {
+    return (await GoogleSignin.getTokens()).accessToken;
+  } catch {
+    throw new SignInNeededError();
+  }
+}
+
+/** Drop a token Drive rejected, so the next call fetches a fresh one. */
+export async function dropAccessToken(token: string): Promise<void> {
+  await GoogleSignin.clearCachedAccessToken(token).catch(() => {});
 }
 
 /** A fresh ID token for the server. */
 export async function idToken(): Promise<string> {
-  if (!(await silent())) throw new Error('Not signed in to Google');
+  if (!(await silent())) throw new SignInNeededError();
   return (await GoogleSignin.getTokens()).idToken;
 }
 

@@ -10,6 +10,7 @@ import { scheduleNudges } from '../services/notifications';
 import { sessionBundle, sessionKey } from '../services/session';
 import { setPin } from '../services/vault';
 import { PinSetup } from './Setup';
+import { BackupBanner } from '../ui/BackupBanner';
 import { c, s } from '../ui/theme';
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -107,6 +108,7 @@ export function Settings({ onBack, onLock }: { onBack: () => void; onLock: () =>
         <Text style={[s.mute, { marginBottom: 8 }]}>← Back</Text>
       </Pressable>
       <Text style={[s.h1, { marginBottom: 16 }]}>Settings</Text>
+      <BackupBanner onChange={refresh} />
       {busy ? <Text style={[s.mute, { marginBottom: 8 }]}>{busy === 'backup' || busy === 'sync' ? 'Syncing…' : busy === 'model' ? 'Downloading…' : busy}</Text> : null}
       {msg ? <Text style={[s.mute, { color: c.ink, marginBottom: 12 }]}>{msg}</Text> : null}
 
@@ -116,8 +118,8 @@ export function Settings({ onBack, onLock }: { onBack: () => void; onLock: () =>
           !backupConfigured()
             ? 'Not available in this build (no Google client id).'
             : on
-              ? `On${email ? ` · ${email}` : ''}. Last upload ${ago(last)}. ${pending ? `${pending} files waiting.` : 'Nothing waiting.'}`
-              : 'Off. Entries are encrypted on this phone before upload; Google only ever sees ciphertext.'
+              ? `On${email ? ` · ${email}` : ''}. Last upload ${ago(last)}. Google may ask you to sign in again about once a week. ${pending ? `${pending} files waiting.` : 'Nothing waiting.'}`
+              : 'Off. Entries are encrypted on this phone before upload; Google only ever sees ciphertext. When Google says it "hasn’t verified this app", tap Continue: it is your own app.'
         }
       >
         {backupConfigured() && !on ? <Btn label="Sign in and turn on" onPress={turnOn} primary /> : null}
