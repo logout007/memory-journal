@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { BlurMask, Canvas, Circle } from '@shopify/react-native-skia';
 import { backupConfigured } from '../config';
 import { signIn, signOut, signedInEmail } from '../services/google';
 import { backupKeyBundle } from '../services/api';
@@ -108,19 +107,10 @@ export function Settings({ onBack, onLock }: { onBack: () => void; onLock: () =>
       <Pressable onPress={onBack}>
         <Text style={[s.mute, { marginBottom: 8 }]}>← Back</Text>
       </Pressable>
-      {/* TEMP (Task 1): Skia build gate, removed in Task 4 */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-        <Canvas style={{ width: 40, height: 40 }}>
-          <Circle cx={20} cy={20} r={10} color="#ff5a4a">
-            <BlurMask blur={6} style="solid" />
-          </Circle>
-        </Canvas>
-        <Text style={s.mute}>SKIA OK</Text>
-      </View>
       <Text style={[s.h1, { marginBottom: 16 }]}>Settings</Text>
       <BackupBanner onChange={refresh} />
       {busy ? <Text style={[s.mute, { marginBottom: 8 }]}>{busy === 'backup' || busy === 'sync' ? 'Syncing…' : busy === 'model' ? 'Downloading…' : busy}</Text> : null}
-      {msg ? <Text style={[s.mute, { color: c.ink, marginBottom: 12 }]}>{msg}</Text> : null}
+      {msg ? <Text style={[s.mute, { color: c.text, marginBottom: 12 }]}>{msg}</Text> : null}
 
       <Row
         title="Google Drive backup"

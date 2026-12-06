@@ -94,7 +94,7 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
             style={{
               alignSelf: t.who === 'q' ? 'flex-start' : 'flex-end',
               maxWidth: '86%',
-              backgroundColor: t.who === 'q' ? c.steel : c.redTint,
+              backgroundColor: t.who === 'q' ? c.glowFill : "#2a1411",
               borderRadius: 14,
               padding: 11,
             }}
@@ -114,7 +114,7 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
       />
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 24 }}>
         <Pressable
-          style={[s.btn, { flex: 1, backgroundColor: mic.listening ? c.red : c.ink }]}
+          style={[s.btn, { flex: 1, backgroundColor: mic.listening ? c.red : c.text }]}
           onPress={mic.listening ? mic.stop : mic.start}
         >
           <Text style={[s.btnText, mic.listening && { color: '#fff' }]}>{mic.listening ? 'Stop' : 'Talk'}</Text>

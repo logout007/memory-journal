@@ -20,7 +20,7 @@ export function EntryView({ entry, onBack }: { entry: Entry; onBack: () => void 
           const text = Array.isArray(v) ? v.join(', ') : v;
           if (!text) return null;
           return (
-            <View key={f} style={{ flexDirection: 'row', borderBottomColor: c.line, borderBottomWidth: 1, paddingVertical: 10 }}>
+            <View key={f} style={{ flexDirection: 'row', borderBottomColor: c.glowDim, borderBottomWidth: 1, paddingVertical: 10 }}>
               <Text style={[s.mute, { width: 92 }]}>{f}</Text>
               <Text style={[s.body, { flex: 1 }]}>{text}</Text>
             </View>

@@ -3,6 +3,7 @@ import { AppState, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenCapture from 'expo-screen-capture';
 import * as Notifications from 'expo-notifications';
+import { useFonts } from 'expo-font';
 import { Lock } from './src/screens/Lock';
 import { Setup } from './src/screens/Setup';
 import { Restore } from './src/screens/Restore';
@@ -16,7 +17,7 @@ import { commitEntry, endSession, sessionKey, startSession } from './src/service
 import { hasJournalKey } from './src/services/vault';
 import { flushQuietly, queueEntry, registerBackgroundSync } from './src/services/sync';
 import { downloadSearchModelOnWifi, indexPending } from './src/services/embed';
-import { c } from './src/ui/theme';
+import { c, font } from './src/ui/theme';
 import type { Entry } from '@memory-journal/core';
 
 type Gate = 'loading' | 'setup' | 'restore' | 'locked' | 'open';
@@ -26,6 +27,10 @@ type View_ = { name: 'home' } | { name: 'checkin' } | { name: 'entry'; entry: En
 const LOCK_AFTER_MS = 60_000;
 
 export default function App() {
+  const [fontsReady, fontError] = useFonts({
+    [font.regular]: require('./assets/fonts/JetBrainsMono-Regular.ttf'),
+    [font.bold]: require('./assets/fonts/JetBrainsMono-Bold.ttf'),
+  });
   const [gate, setGate] = useState<Gate>('loading');
   const [view, setView] = useState<View_>({ name: 'home' });
   const [homeKey, setHomeKey] = useState(0);
@@ -126,10 +131,10 @@ export default function App() {
   if (fatal)
     screen = (
       <View style={{ flex: 1, backgroundColor: c.bg, padding: 24, justifyContent: 'center' }}>
-        <Text style={{ color: c.red, fontSize: 16, lineHeight: 23 }}>{fatal}</Text>
+        <Text style={{ color: c.red, fontSize: 15, lineHeight: 22, fontFamily: font.regular }}>{fatal}</Text>
       </View>
     );
-  else if (gate === 'loading') screen = <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  else if (gate === 'loading' || !(fontsReady || fontError)) screen = <View style={{ flex: 1, backgroundColor: c.bg }} />;
   else if (gate === 'setup') screen = <Setup onDone={onUnlocked} onRestore={() => openRestore('setup')} />;
   else if (gate === 'restore') screen = <Restore onDone={onUnlocked} onBack={() => setGate(restoreFrom.current)} />;
   else if (gate === 'locked') screen = <Lock onUnlocked={onUnlocked} onRestore={() => openRestore('locked')} />;

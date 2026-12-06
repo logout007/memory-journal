@@ -46,13 +46,13 @@ export function BackupBanner({ onChange }: { onChange?: () => void }) {
   };
 
   return (
-    <View style={[s.card, { backgroundColor: c.redTint, borderColor: c.red, marginBottom: 12 }]}>
+    <View style={[s.card, { backgroundColor: "#2a1411", borderColor: c.red, marginBottom: 12 }]}>
       <Text style={s.body}>Backup paused</Text>
       <Text style={[s.mute, { marginTop: 4 }]}>
         Google asks you to sign in again every week or so.{' '}
         {waiting ? `${waiting} ${waiting === 1 ? 'file is' : 'files are'} waiting, safe and encrypted on this phone.` : 'Nothing is lost.'}
       </Text>
-      {msg ? <Text style={[s.mute, { color: c.ink, marginTop: 6 }]}>{msg}</Text> : null}
+      {msg ? <Text style={[s.mute, { color: c.text, marginTop: 6 }]}>{msg}</Text> : null}
       <Pressable style={[s.btn, { marginTop: 10, opacity: busy ? 0.5 : 1 }]} onPress={reconnect} disabled={busy}>
         <Text style={s.btnText}>{busy ? 'Uploading…' : 'Sign in to Google'}</Text>
       </Pressable>

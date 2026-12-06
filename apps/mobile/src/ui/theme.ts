@@ -1,34 +1,42 @@
 import { StyleSheet } from 'react-native';
 
 export const c = {
-  bg: '#16191c',
-  card: '#1f2327',
-  steel: '#23282d',
-  line: '#353b41',
-  ink: '#eef1f3',
-  mute: '#a3acb4',
+  bg: '#050807',
+  glow: '#00ff9c',
+  glowDim: '#00ff9c66',
+  glowFill: '#00ff9c12',
+  text: '#d6ffe9',
+  bright: '#ffffff',
+  mute: '#7fae96',
+  amber: '#ffb547',
   red: '#ff5a4a',
-  redTint: '#3a1d1b',
 };
+
+export const font = { regular: 'JetBrainsMono-Regular', bold: 'JetBrainsMono-Bold' };
+
+/** Bold family with fontWeight normal, so Android does not synthesise bold on top of it. */
+const bold = { fontFamily: font.bold, fontWeight: 'normal' as const };
+const regular = { fontFamily: font.regular, fontWeight: 'normal' as const };
 
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.bg, paddingHorizontal: 18, paddingTop: 52 },
-  h1: { color: c.ink, fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
-  h2: { color: c.ink, fontSize: 19, fontWeight: '600' },
-  body: { color: c.ink, fontSize: 16, lineHeight: 23 },
-  mute: { color: c.mute, fontSize: 14, lineHeight: 20 },
-  card: { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: 12, padding: 14 },
-  btn: { backgroundColor: c.ink, borderRadius: 10, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center' },
-  btnText: { color: c.bg, fontSize: 16, fontWeight: '600' },
-  ghost: { borderColor: c.line, borderWidth: 1, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
-  ghostText: { color: c.ink, fontSize: 15, fontWeight: '500' },
+  h1: { ...bold, color: c.glow, fontSize: 22, letterSpacing: 3, textTransform: 'uppercase' },
+  h2: { ...bold, color: c.glow, fontSize: 15, letterSpacing: 2, textTransform: 'uppercase' },
+  body: { ...regular, color: c.text, fontSize: 15, lineHeight: 22 },
+  mute: { ...regular, color: c.mute, fontSize: 13, lineHeight: 19 },
+  card: { backgroundColor: c.glowFill, borderColor: c.glowDim, borderWidth: 1, borderRadius: 2, padding: 14 },
+  btn: { backgroundColor: c.glow, borderRadius: 2, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center' },
+  btnText: { ...bold, color: c.bg, fontSize: 14, letterSpacing: 2, textTransform: 'uppercase' },
+  ghost: { borderColor: c.glowDim, borderWidth: 1, borderRadius: 2, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
+  ghostText: { ...regular, color: c.glow, fontSize: 14, letterSpacing: 1, textTransform: 'uppercase' },
   input: {
-    backgroundColor: c.steel,
-    borderColor: c.line,
+    ...regular,
+    backgroundColor: c.glowFill,
+    borderColor: c.glowDim,
     borderWidth: 1,
-    borderRadius: 10,
-    color: c.ink,
-    fontSize: 16,
+    borderRadius: 2,
+    color: c.text,
+    fontSize: 15,
     padding: 12,
   },
 });

@@ -121,7 +121,7 @@ export function Setup({ onDone, onRestore }: { onDone: (dk: Uint8Array) => Promi
 
       {step === 'working' && (
         <View style={{ marginTop: 40, alignItems: 'center' }}>
-          <ActivityIndicator color={c.ink} />
+          <ActivityIndicator color={c.text} />
           <Text style={[s.mute, { marginTop: 12, textAlign: 'center' }]}>Hardening your passphrase. This is slow on purpose and can take up to a minute.</Text>
         </View>
       )}
@@ -133,12 +133,12 @@ export function Setup({ onDone, onRestore }: { onDone: (dk: Uint8Array) => Promi
             Write it on paper and keep it somewhere safe. It opens the journal if you forget the passphrase. It is shown only this once.
           </Text>
           <View style={[s.card, { marginVertical: 8 }]}>
-            <Text selectable={false} style={{ color: c.ink, fontSize: 20, fontFamily: 'monospace', letterSpacing: 1, lineHeight: 32, textAlign: 'center' }}>
+            <Text selectable={false} style={{ color: c.text, fontSize: 20, fontFamily: 'monospace', letterSpacing: 1, lineHeight: 32, textAlign: 'center' }}>
               {key.recovery.code}
             </Text>
           </View>
           <Pressable style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }} onPress={() => setWrote(!wrote)}>
-            <View style={{ width: 22, height: 22, borderRadius: 4, borderWidth: 2, borderColor: c.ink, backgroundColor: wrote ? c.ink : 'transparent', marginRight: 10 }} />
+            <View style={{ width: 22, height: 22, borderRadius: 4, borderWidth: 2, borderColor: c.text, backgroundColor: wrote ? c.text : 'transparent', marginRight: 10 }} />
             <Text style={s.body}>I wrote it down</Text>
           </Pressable>
           <Pressable style={[s.btn, { marginTop: 16, opacity: wrote ? 1 : 0.4 }]} onPress={() => setStep('pin')} disabled={!wrote}>

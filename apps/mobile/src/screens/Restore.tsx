@@ -118,7 +118,7 @@ export function Restore({ onDone, onBack }: { onDone: (dk: Uint8Array) => void; 
         <View style={{ marginTop: 16 }}>
           <View style={{ flexDirection: 'row', marginBottom: 12 }}>
             {(['passphrase', 'recovery'] as const).map((m) => (
-              <Pressable key={m} onPress={() => setMode(m)} style={[s.ghost, { flex: 1, marginRight: m === 'passphrase' ? 8 : 0, borderColor: mode === m ? c.ink : c.line }]}>
+              <Pressable key={m} onPress={() => setMode(m)} style={[s.ghost, { flex: 1, marginRight: m === 'passphrase' ? 8 : 0, borderColor: mode === m ? c.text : c.glowDim }]}>
                 <Text style={s.ghostText}>{m === 'passphrase' ? 'Passphrase' : 'Recovery code'}</Text>
               </Pressable>
             ))}
@@ -143,7 +143,7 @@ export function Restore({ onDone, onBack }: { onDone: (dk: Uint8Array) => void; 
 
       {(step === 'working' || step === 'pulling') && (
         <View style={{ marginTop: 40, alignItems: 'center' }}>
-          <ActivityIndicator color={c.ink} />
+          <ActivityIndicator color={c.text} />
           <Text style={[s.mute, { marginTop: 12, textAlign: 'center' }]}>
             {step === 'pulling' ? progress || 'Downloading your journal…' : 'Working… a passphrase check can take up to a minute.'}
           </Text>
