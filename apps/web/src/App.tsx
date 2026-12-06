@@ -275,7 +275,7 @@ function Ready({ journal, api, embedder, signOut }: { journal: Journal; api: Api
           SIGN OUT
         </button>
       </nav>
-      <div className="content">
+      <div className={tab === 'heatmap' ? 'content wide' : 'content'}>
         <nav className="tabs" role="tablist">
           {(['ask', 'entries', 'heatmap', 'devices'] as Tab[]).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'tab on' : 'tab'} onClick={() => setTab(t)}>
