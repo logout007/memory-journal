@@ -118,7 +118,7 @@ export function App() {
       {phase.name !== 'ready' && phase.name !== 'fatal' && <Backdrop />}
       <header className="top">
         <div className="brand">
-          <span className="ring" aria-hidden />
+          <img className="logo" src="/logo.svg" alt="" />
           MEMORY//LOG
         </div>
         {phase.name !== 'signed-out' && phase.name !== 'connecting' && (
@@ -261,7 +261,10 @@ function Ready({ journal, api, embedder, signOut }: { journal: Journal; api: Api
   return (
     <div className="ready">
       <nav className="menu" aria-label="Sections">
-        <div className="menu-brand">MEMORY//LOG</div>
+        <div className="menu-brand">
+          <img className="logo" src="/logo.svg" alt="" />
+          MEMORY//LOG
+        </div>
         <div className="menu-status">VAULT OPEN · LOCAL DECRYPT</div>
         {(['ask', 'entries', 'heatmap', 'devices'] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? 'menu-item on' : 'menu-item'} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
