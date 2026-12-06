@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { BIOMETRIC_TRIES_BEFORE_PIN, MAX_PIN_TRIES, deviceLooksRooted, hasPin, rearmBiometric, unlockWithBiometric, unlockWithPinCode } from '../services/vault';
 import { c, s } from '../ui/theme';
+import { VoiceRing } from '../ui/VoiceRing'; // TEMP Task 5
 
 const MESSAGES: Record<string, string> = {
   'no-biometric': 'No fingerprint or face unlock is set up on this phone. Use your PIN, or add a fingerprint in Android settings.',
@@ -67,6 +68,7 @@ export function Lock({ onUnlocked, onRestore }: { onUnlocked: (dk: Uint8Array) =
 
   return (
     <View style={[s.screen, { justifyContent: 'center', alignItems: 'center' }]}>
+      <VoiceRing mode="idle" size={120} />{/* TEMP Task 5 */}
       <View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 3, borderColor: c.red, marginBottom: 24 }} />
       <Text style={s.h1}>Unlock journal</Text>
       {rooted ? (

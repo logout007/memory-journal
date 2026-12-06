@@ -7,6 +7,7 @@ import { downloadModel, modelInstalled } from '../services/llm';
 import { scheduleNudges } from '../services/notifications';
 import { BackupBanner } from '../ui/BackupBanner';
 import { c, s } from '../ui/theme';
+import { VoiceRing } from '../ui/VoiceRing';
 
 export function Home({ onCheckIn, onOpen, onSettings }: { onCheckIn: () => void; onOpen: (e: Entry) => void; onSettings: () => void }) {
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -51,6 +52,9 @@ export function Home({ onCheckIn, onOpen, onSettings }: { onCheckIn: () => void;
       <Text style={[s.mute, { marginBottom: 14 }]}>
         {doneToday ? 'Today is in. Go again if more happened.' : 'Nothing for today yet.'}
       </Text>
+      <View style={{ alignItems: 'center', marginBottom: 10 }}>
+        <VoiceRing mode="idle" size={140} />
+      </View>
       <Pressable style={s.btn} onPress={onCheckIn}>
         <Text style={s.btnText}>Start check-in</Text>
       </Pressable>
