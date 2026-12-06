@@ -14,6 +14,8 @@ export interface Entry {
   /** Local calendar date, YYYY-MM-DD. */
   date: string;
   mood: string;
+  /** 1-10 mood score, or null when unscored. */
+  mood_score: number | null;
   summary: string;
   food: string[];
   people: string[];
@@ -44,6 +46,7 @@ export function emptyEntry(id: string, now: Date = new Date()): Entry {
     id,
     date: localDate(now),
     mood: '',
+    mood_score: null,
     summary: '',
     food: [],
     people: [],
@@ -64,4 +67,14 @@ export function filledCount(e: Entry): number {
     const v = e[f];
     return Array.isArray(v) ? v.length > 0 : v.trim().length > 0;
   }).length;
+}
+
+/** Parse stored entry JSON, filling keys missing from older entries with defaults. */
+export function readEntry(raw: unknown): Entry {
+  const r = (raw ?? {}) as Partial<Entry>;
+  const base = emptyEntry(String(r.id ?? ''), new Date(r.created_at ?? Date.now()));
+  const e: Entry = { ...base, ...r, id: r.id ?? base.id, date: r.date ?? base.date, created_at: r.created_at ?? base.created_at };
+  const s = e.mood_score;
+  e.mood_score = typeof s === 'number' && Number.isInteger(s) && s >= 1 && s <= 10 ? s : null;
+  return e;
 }
