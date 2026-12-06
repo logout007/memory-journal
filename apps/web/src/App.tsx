@@ -112,7 +112,7 @@ export function App() {
   };
 
   return (
-    <div className="shell">
+    <div className={phase.name === 'ready' ? 'shell ready-phase' : 'shell'}>
       <Backdrop />
       <header className="top">
         <div className="brand">
@@ -135,7 +135,7 @@ export function App() {
         {phase.name === 'connecting' && <Busy text="Checking your account and finding your journal on Drive…" />}
         {phase.name === 'locked' && <Unlock where={phase.where} error={phase.error} onUnlock={onUnlock} />}
         {phase.name === 'loading' && <Loading stage={phase.stage} />}
-        {phase.name === 'ready' && embedder.current && <Ready journal={phase.journal} api={api} embedder={embedder.current} />}
+        {phase.name === 'ready' && embedder.current && <Ready journal={phase.journal} api={api} embedder={embedder.current} signOut={signOut} />}
         {phase.name === 'fatal' && (
           <section className="panel narrow">
             <h1>Something went wrong</h1>
@@ -245,7 +245,7 @@ function Loading({ stage }: { stage: Stage | null }) {
 
 type Tab = 'ask' | 'entries' | 'heatmap' | 'devices';
 
-function Ready({ journal, api, embedder }: { journal: Journal; api: Api; embedder: Embedder }) {
+function Ready({ journal, api, embedder, signOut }: { journal: Journal; api: Api; embedder: Embedder; signOut: () => void }) {
   const [tab, setTab] = useState<Tab>('ask');
   const [open, setOpen] = useState<Entry | null>(null);
   const byId = useMemo(() => new Map(journal.entries.map((e) => [e.id, e])), [journal]);
@@ -262,6 +262,9 @@ function Ready({ journal, api, embedder }: { journal: Journal; api: Api; embedde
         ))}
         <button className="menu-item lock" onClick={lockNow} title="Wipe the key and decrypted entries from this page">
           LOCK
+        </button>
+        <button className="menu-item" onClick={signOut}>
+          SIGN OUT
         </button>
       </nav>
       <div className="content">
