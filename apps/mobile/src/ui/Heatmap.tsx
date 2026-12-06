@@ -35,8 +35,9 @@ export function Heatmap({ days, counts, onOpen }: { days: HeatDay[][]; counts?: 
                 />
               </View>
             );
+            const n = d.entryId ? (counts?.get(d.entryId) ?? 0) : 0;
             return d.entryId ? (
-              <Pressable key={d.date} onPress={() => onOpen(d.entryId!)} accessibilityLabel={`Entry ${d.date}${(counts?.get(d.date) ?? 0) > 1 ? `, ${counts!.get(d.date)} check-ins` : ''}`}>
+              <Pressable key={d.date} onPress={() => onOpen(d.entryId!)} accessibilityLabel={`Entry ${d.date}${n > 1 ? `, ${n} check-ins` : ''}`}>
                 {cell}
               </Pressable>
             ) : (

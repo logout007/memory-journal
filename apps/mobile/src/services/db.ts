@@ -147,15 +147,15 @@ export async function latestOnDate(date: string): Promise<Entry | null> {
   return r.rows.length ? readEntry(JSON.parse(String(r.rows[0]!.json))) : null;
 }
 
-/** Set an entry's mood score without touching its search chunks. Returns the new rev. */
-export async function setMoodScore(id: string, score: number): Promise<number> {
+/** Set an entry's mood score without touching its search chunks. Returns the new rev and the fresh entry. */
+export async function setMoodScore(id: string, score: number): Promise<{ rev: number; entry: Entry }> {
   const r = await need().execute('SELECT json, rev FROM entries WHERE id = ?', [id]);
   if (!r.rows.length) throw new Error('Entry not found');
   const json = JSON.parse(String(r.rows[0]!.json));
   json.mood_score = score;
   const rev = Number(r.rows[0]!.rev) + 1;
   await need().execute('UPDATE entries SET json = ?, rev = ? WHERE id = ?', [JSON.stringify(json), rev, id]);
-  return rev;
+  return { rev, entry: readEntry(json) };
 }
 
 // ------------------------------------------------------------------ small settings (inside the encrypted DB)

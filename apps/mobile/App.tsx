@@ -116,8 +116,8 @@ export default function App() {
               if (!isOpen()) break scoring;
               if (mood_score === null) continue;
               scored++;
-              const rev = await setMoodScore(e.id, mood_score);
-              await queueEntry(sessionKey(), { ...e, mood_score }, rev).catch(() => {});
+              const { rev, entry } = await setMoodScore(e.id, mood_score);
+              await queueEntry(sessionKey(), entry, rev).catch(() => {});
             }
             if (scored === 0) break; // a whole batch scored nothing: stop wasting LLM calls
           }

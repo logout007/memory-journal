@@ -34,9 +34,14 @@ export function sessionBundle(): KeyBundle {
   return b;
 }
 
-/** Save locally, queue the sealed copy for Drive, and embed it for search, in that order. */
-export async function commitEntry(e: Entry): Promise<void> {
+/** Save locally and queue the sealed copy for Drive (no search indexing). */
+export async function saveAndQueue(e: Entry): Promise<void> {
   const rev = await saveEntry(e);
   if (dk) await queueEntry(dk, e, rev).catch(() => {});
+}
+
+/** Save locally, queue the sealed copy for Drive, and embed it for search, in that order. */
+export async function commitEntry(e: Entry): Promise<void> {
+  await saveAndQueue(e);
   void indexPending().catch(() => {});
 }

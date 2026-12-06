@@ -38,6 +38,7 @@ export function CheckIn({ onDone, onCancel, onNote }: { onDone: (e: Entry) => vo
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [last, setLast] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const mic = useDictation();
 
   const qs = questions ?? [];
@@ -71,8 +72,35 @@ export function CheckIn({ onDone, onCancel, onNote }: { onDone: (e: Entry) => vo
 
   const finish = async (all: Answer[]) => {
     setSaving(true);
-    onDone(await saveSession({ kind: 'check-in', answered: answeredFields(all) }, (b) => ruleFile(b, all), (b) => fileEntry(b, all)));
+    setError(null);
+    try {
+      onDone(await saveSession({ kind: 'check-in', answered: answeredFields(all) }, (b) => ruleFile(b, all), (b) => fileEntry(b, all)));
+    } catch {
+      setSaving(false);
+      setError("Couldn't save. Your words are still on screen — try again.");
+    }
   };
+
+  // The answers are kept in state, so a failed save is retried from here, not by re-answering.
+  if (error && !saving) {
+    return (
+      <Screen>
+        <Heading>Check-in</Heading>
+        <Panel label="Not saved" style={{ marginTop: 16 }}>
+          <Text style={[s.mute, { color: c.red }]}>{error}</Text>
+          {answers.map((a, i) => (
+            <Text key={i} style={[s.mute, { marginTop: 6 }]}>
+              {a.text}
+            </Text>
+          ))}
+        </Panel>
+        <View style={{ marginTop: 16, gap: 10 }}>
+          <HudButton title="Try again" onPress={() => finish(answers)} />
+          <HudButton kind="line" title="Cancel" onPress={onCancel} />
+        </View>
+      </Screen>
+    );
+  }
 
   if (saving || questions === null) {
     return (

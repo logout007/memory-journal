@@ -2,9 +2,9 @@ import * as Haptics from 'expo-haptics';
 import * as Crypto from 'expo-crypto';
 import { emptyEntry, localDate, type Entry, type Field } from '@memory-journal/core';
 import { mergeDay } from '../core/filer';
-import { latestOnDate, saveEntry } from './db';
+import { latestOnDate } from './db';
 import { releaseModel, scoreMood } from './llm';
-import { commitEntry } from './session';
+import { commitEntry, saveAndQueue } from './session';
 
 /**
  * Fold one session (check-in or note) into today's entry. Saves a rules-only merge first so a
@@ -18,7 +18,7 @@ export async function saveSession(
   const day = await latestOnDate(localDate());
   const base = emptyEntry(Crypto.randomUUID());
   const opts = { ...o, at: new Date() };
-  await saveEntry(mergeDay(day, rules(base), opts));
+  await saveAndQueue(mergeDay(day, rules(base), opts)); // crash-safety copy also reaches Drive
   const merged = mergeDay(day, await file(base), opts);
   if (merged.mood_score == null) merged.mood_score = await scoreMood(merged);
   await commitEntry(merged);

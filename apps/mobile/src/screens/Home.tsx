@@ -51,7 +51,7 @@ export function Home({ onCheckIn, onNote, onOpen, onSettings }: { onCheckIn: () 
   const doneToday = entries.some((e) => e.date === today);
   const byId = useMemo(() => new Map([...past, ...recent, ...entries].map((e) => [e.id, e])), [past, recent, entries]);
   const days = useMemo(() => heatmapDays(recent, today, 12), [recent, today]);
-  const counts = useMemo(() => new Map(recent.map((e) => [e.date, e.checkins])), [recent]);
+  const counts = useMemo(() => new Map(recent.map((e) => [e.id, e.checkins])), [recent]);
   const memory = useMemo(() => onThisDay(past, today), [past, today]);
   const open = (id: string) => {
     const e = byId.get(id);

@@ -44,8 +44,9 @@ across entries. The owner wants to drop small notes during the day and do the de
 
 - **New `Entry` fields:**
   - `checkins: number`. `readEntry` defaults it to 1 for old entries and 0 for a new empty one.
-  - `guided: Field[]`: the fields answered in a guided check-in that day. `readEntry` defaults it
-    to `[]`.
+  - `guided: Field[]`: the fields answered in a guided check-in that day. An entry saved
+    before this change counts as one full guided check-in: `readEntry` sets `guided` to all 7
+    `GUIDED_FIELDS` (and `checkins` to 1).
   - Both travel inside the sealed entry, so they sync to Drive and the website.
 - **Merge rules,** for a new session's filed result merged into today's entry:
   - List fields: union, de-duplicated case-insensitively.

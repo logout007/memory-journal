@@ -18,6 +18,7 @@ export function QuickNote({ onDone, onCancel }: { onDone: (e: Entry) => void; on
     return () => setCheckInActive(false);
   }, []);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const mic = useDictation();
 
   const save = async () => {
@@ -25,7 +26,13 @@ export function QuickNote({ onDone, onCancel }: { onDone: (e: Entry) => void; on
     const text = mic.text.trim();
     if (isSkip(text) || saving) return;
     setSaving(true);
-    onDone(await saveSession({ kind: 'note', answered: [] }, (b) => ruleNote(b, text), (b) => fileNote(b, text)));
+    setError(null);
+    try {
+      onDone(await saveSession({ kind: 'note', answered: [] }, (b) => ruleNote(b, text), (b) => fileNote(b, text)));
+    } catch {
+      setSaving(false);
+      setError("Couldn't save. Your words are still on screen — try again.");
+    }
   };
 
   if (saving) {
@@ -71,6 +78,7 @@ export function QuickNote({ onDone, onCancel }: { onDone: (e: Entry) => void; on
           {mic.listening ? <Cursor /> : null}
         </Panel>
         <LevelBars level={mic.level} active={mic.listening} />
+        {error ? <Text style={[s.mute, { color: c.red, marginTop: 8 }]}>{error}</Text> : null}
         <View style={{ marginBottom: 24 }}>
           <HudButton title="■ Save note" onPress={save} />
         </View>
