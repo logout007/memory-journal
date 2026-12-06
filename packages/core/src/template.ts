@@ -29,7 +29,14 @@ export interface Entry {
   /** 'llm' when the on-device model filed it, 'rules' for the fallback filer. */
   filed_by: 'llm' | 'rules' | 'pending';
   created_at: number;
+  /** How many check-ins have been merged into this day's entry. */
+  checkins: number;
+  /** Guided questions already answered today, so a later check-in skips them. */
+  guided: Field[];
 }
+
+/** The fields a guided check-in asks about, in order. */
+export const GUIDED_FIELDS: readonly Field[] = ['mood', 'food', 'people', 'places', 'work', 'events', 'remember'];
 
 export function isListField(f: string): f is ListField {
   return (LIST_FIELDS as readonly string[]).includes(f);
@@ -58,6 +65,8 @@ export function emptyEntry(id: string, now: Date = new Date()): Entry {
     raw_transcript: '',
     filed_by: 'pending',
     created_at: now.getTime(),
+    checkins: 0,
+    guided: [],
   };
 }
 
@@ -76,5 +85,8 @@ export function readEntry(raw: unknown): Entry {
   const e: Entry = { ...base, ...r, id: r.id ?? base.id, date: r.date ?? base.date, created_at: r.created_at ?? base.created_at };
   const s = e.mood_score;
   e.mood_score = typeof s === 'number' && Number.isInteger(s) && s >= 1 && s <= 10 ? s : null;
+  const c = r.checkins;
+  e.checkins = typeof c === 'number' && Number.isInteger(c) && c >= 0 ? c : 1;
+  e.guided = Array.isArray(r.guided) ? r.guided.filter((f): f is Field => (FIELDS as readonly unknown[]).includes(f)) : [...GUIDED_FIELDS];
   return e;
 }

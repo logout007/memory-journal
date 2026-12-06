@@ -4,6 +4,8 @@ import {
   chunkEntry,
   checkRecallRequest,
   emptyEntry,
+  GUIDED_FIELDS,
+  readEntry,
   normalize,
   parseQuery,
   recallMessages,
@@ -118,5 +120,24 @@ describe('focusHits', () => {
   });
   it('keeps them when nothing more specific matched', () => {
     expect(focusHits([h('raw'), h('entry')]).map((x) => x.field)).toEqual(['raw', 'entry']);
+  });
+});
+
+describe('entry check-in fields', () => {
+  it('emptyEntry starts with no check-ins', () => {
+    const e = emptyEntry('x');
+    expect(e.checkins).toBe(0);
+    expect(e.guided).toEqual([]);
+  });
+  it('readEntry treats a pre-checkins entry as one full guided check-in', () => {
+    const e = readEntry({ id: 'a', date: '2026-12-06', mood: 'ok', created_at: 1 });
+    expect(e.checkins).toBe(1);
+    expect(e.guided).toEqual([...GUIDED_FIELDS]);
+  });
+  it('readEntry keeps valid checkins/guided and drops junk', () => {
+    expect(readEntry({ id: 'a', checkins: 3, guided: ['food', 'bogus'] }).guided).toEqual(['food']);
+    expect(readEntry({ id: 'a', checkins: 3 }).checkins).toBe(3);
+    expect(readEntry({ id: 'a', checkins: -2 }).checkins).toBe(1);
+    expect(readEntry(emptyEntry('z')).checkins).toBe(0);
   });
 });
