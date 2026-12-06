@@ -1,6 +1,6 @@
-import { emptyEntry, filledCount, localDate, type Entry } from '@memory-journal/core';
-import { sessionQuestions, isSkip, QUESTIONS } from '../questions';
-import { ruleFile, splitList, extractJson, mergeLlm, transcriptOf, parseScore, scoreFromReply, scorePrompt, scoreText, llmFilePrompt, type Answer } from '../filer';
+import { emptyEntry, filledCount, localDate, GUIDED_FIELDS, type Entry } from '@memory-journal/core';
+import { sessionQuestions, isSkip, QUESTIONS, remainingQuestions, soFar } from '../questions';
+import { ruleFile, splitList, extractJson, mergeLlm, transcriptOf, parseScore, scoreFromReply, scorePrompt, scoreText, llmFilePrompt, mergeDay, ruleNote, noteFilePrompt, answeredFields, type Answer } from '../filer';
 import { chunkEntry, splitWithOverlap } from '@memory-journal/core';
 import { NUDGES, NUDGE_HOURS, nudgeFor } from '../nudges';
 
@@ -146,5 +146,70 @@ describe('nudges', () => {
     expect(Math.min(...NUDGE_HOURS)).toBeGreaterThanOrEqual(9);
     expect(Math.max(...NUDGE_HOURS)).toBeLessThanOrEqual(21);
     for (const h of NUDGE_HOURS) expect(NUDGES).toContain(nudgeFor(h, 5));
+  });
+});
+
+describe('one entry per day', () => {
+  const when = new Date(2026, 11, 4, 9, 5);
+  const part = (o: Partial<Entry>): Entry => ({ ...emptyEntry('p', when), raw_transcript: 'Q: a\nA: b', ...o });
+
+  it('first part of a day becomes the day', () => {
+    const m = mergeDay(null, part({ mood_score: 7 }), { kind: 'note', at: when, answered: ['mood'] });
+    expect(m.checkins).toBe(1);
+    expect(m.date).toBe('2026-12-04');
+    expect(m.guided).toEqual(['mood']);
+    expect(m.mood_score).toBe(7);
+    expect(m.raw_transcript).toBe('— 09:05 · quick note\nQ: a\nA: b');
+  });
+  it('merges into an existing day', () => {
+    const day = { ...emptyEntry('d1', at), checkins: 1, guided: ['food' as const], food: ['biryani', 'dal'], mood: 'tired', summary: 'S1', mood_score: 6, raw_transcript: 'old', tags: ['a', 'b', 'c', 'd'] };
+    const m = mergeDay(day, part({ food: ['Biryani', 'rice'], mood: 'better now', summary: 'S2', tags: ['e', 'f'], filed_by: 'llm' }), { kind: 'check-in', at: when, answered: ['mood'] });
+    expect(m.food).toEqual(['biryani', 'dal', 'rice']);
+    expect(m.mood).toBe('tired; better now');
+    expect(m.summary).toBe('S1 S2');
+    expect(m.tags).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(m.id).toBe('d1');
+    expect(m.created_at).toBe(day.created_at);
+    expect(m.checkins).toBe(2);
+    expect(m.mood_score).toBeNull();
+    expect(m.filed_by).toBe('llm');
+    expect(m.guided).toEqual(['mood', 'food']);
+    expect(m.raw_transcript).toBe('old\n\n— 09:05 · check-in\nQ: a\nA: b');
+  });
+  it('caps the merged summary at 300 chars', () => {
+    const day = { ...base(), summary: 'x'.repeat(200) };
+    expect(mergeDay(day, part({ summary: 'y'.repeat(200) }), { kind: 'note', at: when, answered: [] }).summary).toHaveLength(300);
+  });
+  it('ruleNote files a note as an event', () => {
+    const e = ruleNote(base(), 'had biryani with Riya and then slept');
+    expect(e.events).toEqual(['had biryani with Riya and then slept']);
+    expect(e.raw_transcript).toContain('had biryani with Riya and then slept');
+    expect(e.filed_by).toBe('rules');
+    const same = base();
+    expect(ruleNote(same, 'skip')).toBe(same);
+  });
+  it('noteFilePrompt carries the note', () => {
+    expect(noteFilePrompt('hello there').user).toBe('hello there');
+    expect(noteFilePrompt('x').system).toBe(llmFilePrompt([]).system);
+  });
+  it('answeredFields drops skips and duplicates', () => {
+    const a: Answer[] = [
+      { field: 'mood', question: 'q', text: 'fine' },
+      { field: 'mood', question: 'q2', text: 'more' },
+      { field: 'food', question: 'q', text: 'skip' },
+    ];
+    expect(answeredFields(a)).toEqual(['mood']);
+  });
+  it('remainingQuestions leaves the unanswered ones', () => {
+    const r = remainingQuestions(1, ['mood', 'food']);
+    expect(r).toHaveLength(5);
+    expect(r.some((q) => q.field === 'mood' || q.field === 'food')).toBe(false);
+    expect(remainingQuestions(1, GUIDED_FIELDS)).toEqual([]);
+  });
+  it('soFar summarises a field', () => {
+    expect(soFar({ ...base(), food: ['biryani', 'dal'] }, 'food')).toBe('biryani, dal');
+    expect(soFar(base(), 'food')).toBe('');
+    expect(soFar(null, 'food')).toBe('');
+    expect(soFar({ ...base(), work: 'x'.repeat(100) }, 'work')).toBe('x'.repeat(79) + '…');
   });
 });

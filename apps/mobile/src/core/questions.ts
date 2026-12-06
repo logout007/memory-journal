@@ -1,4 +1,4 @@
-import type { Field } from '@memory-journal/core';
+import { isListField, type Entry, type Field } from '@memory-journal/core';
 
 /** One question in the daily check-in. Each targets a template field. */
 export interface Question {
@@ -72,4 +72,17 @@ const SKIP = /^(skip|pass|nothing|none|no|nope|nah|nothing much|not really|n\/a)
 
 export function isSkip(answer: string): boolean {
   return answer.trim().length === 0 || SKIP.test(answer.trim());
+}
+
+/** The session's questions minus the fields already answered today. */
+export function remainingQuestions(seed: number, done: readonly Field[]): Prompted[] {
+  return sessionQuestions(seed).filter((q) => !done.includes(q.field));
+}
+
+/** What the day's entry already holds for a field, short enough to show under a question. */
+export function soFar(e: Entry | null, f: Field): string {
+  if (!e) return '';
+  const v = e[f];
+  const text = isListField(f) ? (v as string[]).join(', ') : (v as string);
+  return text.length > 80 ? text.slice(0, 79) + '…' : text;
 }

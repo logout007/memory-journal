@@ -1,4 +1,4 @@
-import { FIELDS, isListField, type Entry, type Field } from '@memory-journal/core';
+import { FIELDS, GUIDED_FIELDS, isListField, localDate, type Entry, type Field } from '@memory-journal/core';
 import { isSkip } from './questions';
 
 export interface Answer {
@@ -136,5 +136,78 @@ export function scorePrompt(e: Entry): { system: string; user: string } {
       'You rate how good a day felt, from a journal entry. Reply with ONLY a single integer from 1 to 10 ' +
       '(1 = awful, 5 = ordinary, 10 = wonderful). No words.',
     user: scoreText(e),
+  };
+}
+
+/** Fields with at least one non-skip answer, unique. */
+export function answeredFields(answers: Answer[]): Field[] {
+  return [...new Set(answers.filter((a) => !isSkip(a.text)).map((a) => a.field))];
+}
+
+/** Rule-based filing of a free-form note: the whole note becomes one event. */
+export function ruleNote(entry: Entry, text: string): Entry {
+  if (isSkip(text)) return entry;
+  const t = text.trim();
+  return { ...entry, raw_transcript: `Note: ${t}`, events: [t], summary: t.slice(0, 160), filed_by: 'rules' };
+}
+
+/** Prompt for the on-device model to file a free-form note. */
+export function noteFilePrompt(text: string): { system: string; user: string } {
+  return { system: llmFilePrompt([]).system, user: text };
+}
+
+const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+const joinNonEmpty = (a: string, b: string, sep: string) => [a, b].filter(Boolean).join(sep);
+
+const mergeList = (a: string[], b: string[]) => {
+  const seen = new Set(a.map((x) => x.trim().toLowerCase()));
+  const out = [...a];
+  for (const x of b) {
+    const k = x.trim().toLowerCase();
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(x);
+    }
+  }
+  return out;
+};
+
+/**
+ * Fold one session (a check-in or a note) into the day's entry. With no day yet
+ * the session becomes the day. mood_score is left null on a merge: the caller
+ * re-scores the whole day.
+ */
+export function mergeDay(
+  day: Entry | null,
+  part: Entry,
+  o: { kind: 'check-in' | 'note'; at: Date; answered: Field[] },
+): Entry {
+  const header = `— ${hhmm(o.at)} · ${o.kind === 'note' ? 'quick note' : 'check-in'}`;
+  if (!day) {
+    return {
+      ...part,
+      date: localDate(o.at),
+      checkins: 1,
+      guided: o.answered,
+      raw_transcript: `${header}\n${part.raw_transcript}`,
+    };
+  }
+  return {
+    ...day,
+    mood: joinNonEmpty(day.mood, part.mood, '; '),
+    work: joinNonEmpty(day.work, part.work, '; '),
+    summary: joinNonEmpty(day.summary, part.summary, ' ').slice(0, 300),
+    food: mergeList(day.food, part.food),
+    people: mergeList(day.people, part.people),
+    places: mergeList(day.places, part.places),
+    events: mergeList(day.events, part.events),
+    remember: mergeList(day.remember, part.remember),
+    tags: mergeList(day.tags, part.tags).slice(0, 5),
+    raw_transcript: `${day.raw_transcript}\n\n${header}\n${part.raw_transcript}`,
+    mood_score: null,
+    filed_by: part.filed_by,
+    checkins: day.checkins + 1,
+    guided: GUIDED_FIELDS.filter((f) => day.guided.includes(f) || o.answered.includes(f)),
   };
 }
