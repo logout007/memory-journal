@@ -7,7 +7,7 @@ const GAP = 3;
 const PAD = 36; // screen horizontal padding (18 * 2)
 
 /** Weeks as columns, Monday at the top. Tap a lit cell to open its entry. */
-export function Heatmap({ days, onOpen }: { days: HeatDay[][]; onOpen: (entryId: string) => void }) {
+export function Heatmap({ days, counts, onOpen }: { days: HeatDay[][]; counts?: Map<string, number>; onOpen: (entryId: string) => void }) {
   const { width } = useWindowDimensions();
   const cols = Math.max(days.length, 1);
   const size = Math.max(8, Math.floor((width - PAD - GAP * (cols - 1)) / cols));
@@ -36,7 +36,7 @@ export function Heatmap({ days, onOpen }: { days: HeatDay[][]; onOpen: (entryId:
               </View>
             );
             return d.entryId ? (
-              <Pressable key={d.date} onPress={() => onOpen(d.entryId!)} accessibilityLabel={`Entry ${d.date}`}>
+              <Pressable key={d.date} onPress={() => onOpen(d.entryId!)} accessibilityLabel={`Entry ${d.date}${(counts?.get(d.date) ?? 0) > 1 ? `, ${counts!.get(d.date)} check-ins` : ''}`}>
                 {cell}
               </Pressable>
             ) : (

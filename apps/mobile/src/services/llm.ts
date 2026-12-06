@@ -1,6 +1,6 @@
 import { initLlama, type LlamaContext } from 'llama.rn';
 import { Directory, File, Paths } from 'expo-file-system';
-import { extractJson, llmFilePrompt, mergeLlm, scoreFromReply, ruleFile, scorePrompt, scoreText, type Answer } from '../core/filer';
+import { extractJson, llmFilePrompt, mergeLlm, noteFilePrompt, ruleNote, scoreFromReply, ruleFile, scorePrompt, scoreText, type Answer } from '../core/filer';
 import type { Entry } from '@memory-journal/core';
 
 /** Qwen2.5 0.5B Instruct, 4-bit (~400 MB). Downloaded once on Wi-Fi, never bundled in the APK. */
@@ -54,6 +54,27 @@ export async function fileEntry(base: Entry, answers: Answer[]): Promise<Entry> 
     const c = await load();
     if (!c) return ruled;
     const { system, user } = llmFilePrompt(answers);
+    const res = await c.completion({
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+      n_predict: 400,
+      temperature: 0.1,
+    });
+    return mergeLlm(ruled, extractJson(res.text));
+  } catch {
+    return ruled;
+  }
+}
+
+/** File a free-form note into the template: rules first, then the model; any failure keeps the rule result. */
+export async function fileNote(base: Entry, text: string): Promise<Entry> {
+  const ruled = ruleNote(base, text);
+  try {
+    const c = await load();
+    if (!c) return ruled;
+    const { system, user } = noteFilePrompt(text);
     const res = await c.completion({
       messages: [
         { role: 'system', content: system },

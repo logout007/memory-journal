@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import * as Crypto from 'expo-crypto';
-import { sessionQuestions, isSkip } from '../core/questions';
-import { transcriptOf, type Answer } from '../core/filer';
-import { emptyEntry, type Entry } from '@memory-journal/core';
+import { isSkip, remainingQuestions, soFar, type Prompted } from '../core/questions';
+import { answeredFields, mergeDay, ruleFile, type Answer } from '../core/filer';
+import { emptyEntry, localDate, type Entry } from '@memory-journal/core';
 import { useDictation } from '../services/speech';
-import { fileEntry, followUp, releaseModel, setCheckInActive } from '../services/llm';
-import { saveEntry } from '../services/db';
+import { fileEntry, followUp, releaseModel, scoreMood, setCheckInActive } from '../services/llm';
+import { latestOnDate, saveEntry } from '../services/db';
 import { commitEntry } from '../services/session';
 import { Heading, HudButton, HudInput, Label, Panel, Screen } from '../ui/hud';
 import { c, s } from '../ui/theme';
@@ -15,12 +15,26 @@ import { LevelBars } from '../ui/LevelBars';
 import { Cursor } from '../ui/TypeOut';
 import { VoiceRing } from '../ui/VoiceRing';
 
-export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCancel: () => void }) {
+export function CheckIn({ onDone, onCancel, onNote }: { onDone: (e: Entry) => void; onCancel: () => void; onNote: () => void }) {
   useEffect(() => {
     setCheckInActive(true);
     return () => setCheckInActive(false);
   }, []);
-  const questions = useMemo(() => sessionQuestions(Date.now()), []);
+  const [today, setToday] = useState<Entry | null>(null);
+  const [questions, setQuestions] = useState<Prompted[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    latestOnDate(localDate())
+      .catch(() => null)
+      .then((e) => {
+        if (!live) return;
+        setToday(e);
+        setQuestions(remainingQuestions(Date.now(), e?.guided ?? []));
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
   const [idx, setIdx] = useState(0);
   const [extra, setExtra] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -28,8 +42,9 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
   const [saving, setSaving] = useState(false);
   const mic = useDictation();
 
-  const current = extra ?? questions[idx]?.text;
-  const field = questions[idx]?.field;
+  const qs = questions ?? [];
+  const current = extra ?? qs[idx]?.text;
+  const field = qs[idx]?.field;
 
   const submit = async (raw: string) => {
     if (mic.listening) mic.stop();
@@ -49,7 +64,7 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
     }
     setExtra(null);
     const n = idx + 1;
-    if (n < questions.length) {
+    if (n < qs.length) {
       setIdx(n);
     } else {
       await finish(nextAnswers);
@@ -58,21 +73,40 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
 
   const finish = async (all: Answer[]) => {
     setSaving(true);
-    // Save the raw transcript first, so a crash or model failure never loses the day.
-    const base = { ...emptyEntry(Crypto.randomUUID()), raw_transcript: transcriptOf(all) };
-    await saveEntry(base);
-    const filed = await fileEntry(base, all);
-    await commitEntry(filed);
+    const day = await latestOnDate(localDate());
+    const id = Crypto.randomUUID();
+    const o = { kind: 'check-in' as const, at: new Date(), answered: answeredFields(all) };
+    // Save the rules-only merge first, so a crash or model failure never loses the day.
+    await saveEntry(mergeDay(day, ruleFile(emptyEntry(id), all), o));
+    const part = await fileEntry(emptyEntry(id), all);
+    const merged = mergeDay(day, part, o);
+    if (merged.mood_score == null) merged.mood_score = await scoreMood(merged);
+    await commitEntry(merged);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     await releaseModel();
-    onDone(filed);
+    onDone(merged);
   };
 
-  if (saving) {
+  if (saving || questions === null) {
     return (
       <Screen style={{ justifyContent: 'center', alignItems: 'center' }}>
         <VoiceRing mode="busy" size={140} />
-        <Label style={{ marginTop: 16 }}>Filing today into your journal…</Label>
+        {saving ? <Label style={{ marginTop: 16 }}>Filing today into your journal…</Label> : null}
+      </Screen>
+    );
+  }
+
+  if (qs.length === 0) {
+    return (
+      <Screen>
+        <Heading>Check-in</Heading>
+        <Panel label="Done" style={{ marginTop: 16 }}>
+          <Text style={s.body}>Today's check-in is complete</Text>
+        </Panel>
+        <View style={{ marginTop: 16, gap: 10 }}>
+          <HudButton title="Just talk" onPress={onNote} />
+          <HudButton kind="line" title="Back" onPress={onCancel} />
+        </View>
       </Screen>
     );
   }
@@ -87,7 +121,7 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
           </Pressable>
         </View>
         <Label style={{ marginTop: 6, marginBottom: 14 }}>
-          Question {Math.min(idx + 1, questions.length)} of {questions.length}
+          Question {Math.min(idx + 1, qs.length)} of {qs.length}
         </Label>
         {last ? (
           <View style={{ marginBottom: 10 }}>
@@ -100,6 +134,7 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
         <Panel label={extra ? 'Follow-up' : 'Question'}>
           <Text style={s.body}>{current}</Text>
         </Panel>
+        {field && soFar(today, field) ? <Label style={{ marginTop: 6 }}>So far: {soFar(today, field)}</Label> : null}
         <View style={{ alignItems: 'center', marginVertical: 14 }}>
           <VoiceRing
             mode="live"

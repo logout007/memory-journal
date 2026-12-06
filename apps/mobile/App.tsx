@@ -11,6 +11,7 @@ import { Restore } from './src/screens/Restore';
 import { Settings } from './src/screens/Settings';
 import { Home } from './src/screens/Home';
 import { CheckIn } from './src/screens/CheckIn';
+import { QuickNote } from './src/screens/QuickNote';
 import { EntryView } from './src/screens/EntryView';
 import { isOpen, pendingEntries, setMoodScore, unscoredEntries } from './src/services/db';
 import { fileEntry, isCheckInActive, modelInstalled, releaseModel, scoreMood } from './src/services/llm';
@@ -24,7 +25,7 @@ import { useReducedMotion } from './src/ui/motion';
 import type { Entry } from '@memory-journal/core';
 
 type Gate = 'loading' | 'setup' | 'restore' | 'locked' | 'open';
-type View_ = { name: 'home' } | { name: 'checkin' } | { name: 'entry'; entry: Entry } | { name: 'settings' };
+type View_ = { name: 'home' } | { name: 'checkin' } | { name: 'note' } | { name: 'entry'; entry: Entry } | { name: 'settings' };
 
 /** Re-lock after this long in the background. */
 const LOCK_AFTER_MS = 60_000;
@@ -152,6 +153,17 @@ export default function App() {
     screen = (
       <CheckIn
         onCancel={() => setView({ name: 'home' })}
+        onNote={() => setView({ name: 'note' })}
+        onDone={(entry) => {
+          setHomeKey((k) => k + 1);
+          setView({ name: 'entry', entry });
+        }}
+      />
+    );
+  else if (view.name === 'note')
+    screen = (
+      <QuickNote
+        onCancel={() => setView({ name: 'home' })}
         onDone={(entry) => {
           setHomeKey((k) => k + 1);
           setView({ name: 'entry', entry });
@@ -165,6 +177,7 @@ export default function App() {
       <Home
         key={homeKey}
         onCheckIn={() => setView({ name: 'checkin' })}
+        onNote={() => setView({ name: 'note' })}
         onOpen={(entry) => setView({ name: 'entry', entry })}
         onSettings={() => setView({ name: 'settings' })}
       />

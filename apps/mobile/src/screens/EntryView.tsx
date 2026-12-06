@@ -31,6 +31,7 @@ export function EntryView({ entry, onBack, onOpen }: { entry: Entry; onBack: () 
       <Label style={{ marginTop: 6, marginBottom: 14 }}>
         ENTRY · {n} {n === 1 ? 'FIELD' : 'FIELDS'}
         {entry.mood_score != null ? <Label style={{ color: c.amber }}> · MOOD {entry.mood_score}/10</Label> : null}
+        {entry.checkins > 1 ? <Label> · {entry.checkins} CHECK-INS</Label> : null}
       </Label>
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         {entry.summary ? (

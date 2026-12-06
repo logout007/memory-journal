@@ -141,6 +141,12 @@ export async function entriesOnDates(dates: string[]): Promise<Entry[]> {
   return r.rows.map((row) => readEntry(JSON.parse(String(row.json))));
 }
 
+/** The newest entry on a date (by created_at), or null. */
+export async function latestOnDate(date: string): Promise<Entry | null> {
+  const r = await need().execute('SELECT json FROM entries WHERE date = ? ORDER BY created_at DESC LIMIT 1', [date]);
+  return r.rows.length ? readEntry(JSON.parse(String(r.rows[0]!.json))) : null;
+}
+
 /** Set an entry's mood score without touching its search chunks. Returns the new rev. */
 export async function setMoodScore(id: string, score: number): Promise<number> {
   const r = await need().execute('SELECT json, rev FROM entries WHERE id = ?', [id]);

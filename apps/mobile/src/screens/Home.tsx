@@ -13,7 +13,7 @@ import { c, s } from '../ui/theme';
 import { TypeOut } from '../ui/TypeOut';
 import { VoiceRing } from '../ui/VoiceRing';
 
-export function Home({ onCheckIn, onOpen, onSettings }: { onCheckIn: () => void; onOpen: (e: Entry) => void; onSettings: () => void }) {
+export function Home({ onCheckIn, onNote, onOpen, onSettings }: { onCheckIn: () => void; onNote: () => void; onOpen: (e: Entry) => void; onSettings: () => void }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<Hit[] | null>(null);
@@ -51,6 +51,7 @@ export function Home({ onCheckIn, onOpen, onSettings }: { onCheckIn: () => void;
   const doneToday = entries.some((e) => e.date === today);
   const byId = useMemo(() => new Map([...past, ...recent, ...entries].map((e) => [e.id, e])), [past, recent, entries]);
   const days = useMemo(() => heatmapDays(recent, today, 12), [recent, today]);
+  const counts = useMemo(() => new Map(recent.map((e) => [e.date, e.checkins])), [recent]);
   const memory = useMemo(() => onThisDay(past, today), [past, today]);
   const open = (id: string) => {
     const e = byId.get(id);
@@ -74,6 +75,9 @@ export function Home({ onCheckIn, onOpen, onSettings }: { onCheckIn: () => void;
         <View style={{ alignItems: 'center', marginVertical: 14 }}>
           <VoiceRing mode="idle" size={170} onPress={onCheckIn} accessibilityLabel="Start a check-in" />
           <Label style={{ marginTop: 6 }}>Tap to check in</Label>
+          <View style={{ marginTop: 10 }}>
+            <HudButton kind="line" title="Just talk · quick note" onPress={onNote} />
+          </View>
         </View>
 
         {model !== 'ready' && (
@@ -115,7 +119,7 @@ export function Home({ onCheckIn, onOpen, onSettings }: { onCheckIn: () => void;
         ) : (
           <>
             <Label style={{ marginTop: 22, marginBottom: 8 }}>Last 12 weeks</Label>
-            <Heatmap days={days} onOpen={open} />
+            <Heatmap days={days} counts={counts} onOpen={open} />
 
             {memory ? (
               <View style={{ marginTop: 18 }}>
