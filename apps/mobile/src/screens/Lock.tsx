@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
+import { BlurMask, Canvas, Circle } from '@shopify/react-native-skia';
 import { BIOMETRIC_TRIES_BEFORE_PIN, MAX_PIN_TRIES, deviceLooksRooted, hasPin, rearmBiometric, unlockWithBiometric, unlockWithPinCode } from '../services/vault';
 import { c, s } from '../ui/theme';
 
@@ -68,6 +69,15 @@ export function Lock({ onUnlocked, onRestore }: { onUnlocked: (dk: Uint8Array) =
   return (
     <View style={[s.screen, { justifyContent: 'center', alignItems: 'center' }]}>
       <View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 3, borderColor: c.red, marginBottom: 24 }} />
+      {/* TEMP (Task 1): Skia build gate, removed in Task 4 */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8, position: 'absolute', top: 60 }}>
+        <Canvas style={{ width: 40, height: 40 }}>
+          <Circle cx={20} cy={20} r={10} color="#ff5a4a">
+            <BlurMask blur={6} style="solid" />
+          </Circle>
+        </Canvas>
+        <Text style={s.mute}>SKIA OK</Text>
+      </View>
       <Text style={s.h1}>Unlock journal</Text>
       {rooted ? (
         <Text style={[s.mute, { color: c.red, textAlign: 'center', marginTop: 8, maxWidth: 300 }]}>

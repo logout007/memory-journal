@@ -70,7 +70,8 @@
           "iosUrlScheme": "com.googleusercontent.apps.ios-not-used"
         }
       ],
-      "expo-background-task"
+      "expo-background-task",
+      "expo-font"
     ],
     "extra": {
       "eas": {
