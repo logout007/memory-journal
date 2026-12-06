@@ -43,7 +43,7 @@ type Step = 'welcome' | 'passphrase' | 'working' | 'recovery' | 'pin' | 'saving'
  * First run: make the journal key.
  * Passphrase → (Argon2id, slow) → recovery code shown once → PIN → fingerprint.
  */
-export function Setup({ onDone, onRestore }: { onDone: (dk: Uint8Array) => void; onRestore: () => void }) {
+export function Setup({ onDone, onRestore }: { onDone: (dk: Uint8Array) => Promise<void> | void; onRestore: () => void }) {
   const [step, setStep] = useState<Step>('welcome');
   const [p1, setP1] = useState('');
   const [p2, setP2] = useState('');
@@ -80,7 +80,7 @@ export function Setup({ onDone, onRestore }: { onDone: (dk: Uint8Array) => void;
     try {
       await setPin(key.dk, pin);
       await storeJournalKey(key.dk, key.bundle);
-      onDone(key.dk);
+      await onDone(key.dk);
     } catch (e) {
       setErr(`${errText(e)} Try again.`);
       setStep('pin');

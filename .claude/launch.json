@@ -4,7 +4,9 @@
     {
       "name": "server-local",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["apps/server/dist/index.js"],
+      "runtimeArgs": [
+        "apps/server/dist/index.js"
+      ],
       "port": 8080,
       "env": {
         "ALLOWED_EMAIL": "local-test@example.com",
@@ -13,6 +15,19 @@
         "WEB_DIR": "apps/web/dist",
         "TRUST_PROXY": "0"
       }
+    },
+    {
+      "name": "metro",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--dev-client",
+        "--port",
+        "8081"
+      ],
+      "cwd": "apps/mobile",
+      "port": 8081
     }
   ]
 }

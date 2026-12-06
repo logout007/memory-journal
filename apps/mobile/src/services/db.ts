@@ -16,8 +16,9 @@ let chunkCache: SearchChunk[] | null = null;
 export async function openJournal(keyHex: string): Promise<DB> {
   if (db) return db;
   const d = open({ name: 'journal-v2.db', encryptionKey: keyHex });
+  // executeBatch runs inside a transaction, and SQLite refuses to change journal mode there.
+  await d.execute('PRAGMA journal_mode = WAL');
   await d.executeBatch([
-    ['PRAGMA journal_mode = WAL'],
     [
       `CREATE TABLE IF NOT EXISTS entries (
         id TEXT PRIMARY KEY, date TEXT NOT NULL, json TEXT NOT NULL, filed_by TEXT NOT NULL,

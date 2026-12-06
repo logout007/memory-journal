@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenCapture from 'expo-screen-capture';
 import * as Notifications from 'expo-notifications';
@@ -68,8 +68,16 @@ export default function App() {
     }
   }, [last, gate]);
 
+  const [fatal, setFatal] = useState<string | null>(null);
+
   const onUnlocked = async (dk: Uint8Array) => {
-    await startSession(dk);
+    try {
+      await startSession(dk);
+    } catch (e) {
+      // Never leave a spinner hanging: show what failed.
+      setFatal(`Could not open the journal: ${e instanceof Error ? e.message : String(e)}`);
+      throw e;
+    }
     setGate('open');
     setView(wantCheckIn.current ? { name: 'checkin' } : { name: 'home' });
     wantCheckIn.current = false;
@@ -93,7 +101,13 @@ export default function App() {
   };
 
   let screen;
-  if (gate === 'loading') screen = <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (fatal)
+    screen = (
+      <View style={{ flex: 1, backgroundColor: c.bg, padding: 24, justifyContent: 'center' }}>
+        <Text style={{ color: c.red, fontSize: 16, lineHeight: 23 }}>{fatal}</Text>
+      </View>
+    );
+  else if (gate === 'loading') screen = <View style={{ flex: 1, backgroundColor: c.bg }} />;
   else if (gate === 'setup') screen = <Setup onDone={onUnlocked} onRestore={() => openRestore('setup')} />;
   else if (gate === 'restore') screen = <Restore onDone={onUnlocked} onBack={() => setGate(restoreFrom.current)} />;
   else if (gate === 'locked') screen = <Lock onUnlocked={onUnlocked} onRestore={() => openRestore('locked')} />;
