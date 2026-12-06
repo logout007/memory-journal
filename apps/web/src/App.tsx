@@ -279,7 +279,9 @@ function Ask({ journal, api, embedder, onOpen }: { journal: Journal; api: Api; e
   const [q, setQ] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), [turns]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [turns]);
 
   const go = useCallback(
     async (question: string) => {
@@ -418,7 +420,9 @@ function Devices({ api }: { api: Api }) {
   const load = useCallback(() => {
     api.devices().then(setList, (e: Error) => setError(e.message));
   }, [api]);
-  useEffect(load, [load]);
+  useEffect(() => {
+    void load(); // an effect must return nothing or a cleanup function, not a promise
+  }, [load]);
   const revoke = async (d: Device) => {
     if (!confirm(`Sign out "${d.name}"? It will need to sign in again.`)) return;
     try {

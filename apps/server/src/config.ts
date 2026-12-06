@@ -42,7 +42,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     mongoUri: env.MONGODB_URI?.trim() || null,
     mongoDb: env.MONGODB_DB?.trim() || 'memory_journal',
     groqApiKey: env.GROQ_API_KEY?.trim() || null,
-    groqModel: env.GROQ_MODEL?.trim() || 'llama-3.3-70b-versatile',
+    groqModel: env.GROQ_MODEL?.trim() || 'openai/gpt-oss-120b', // llama-3.3-70b-versatile was retired by Groq on 2026-08-16
     allowedOrigins: list(env.ALLOWED_ORIGINS),
     webDir: env.WEB_DIR?.trim() || null,
     trustProxy: Number(env.TRUST_PROXY ?? 1),
