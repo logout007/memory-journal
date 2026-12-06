@@ -121,6 +121,7 @@ Good to know about Render's free plan:
     ```
 
     When it asks to generate an Android keystore, say **yes**.
+    The build profiles set `GRADLE_OPTS` to two Gradle workers; without it the build server runs out of memory compiling Skia and the other native libraries.
 16. Get the phone app's fingerprint:
 
     ```powershell
@@ -195,6 +196,7 @@ Verified here:
 - `expo-doctor` passes.
 - The website runs under its CSP in a browser.
 - Browser and Node produce identical MiniLM vectors.
+- HUD redesign (Skia + Reanimated) builds on EAS for the development and preview profiles and launches on a real phone (Android 16) with no crashes.
 
 Needs the first build and a real phone:
 
