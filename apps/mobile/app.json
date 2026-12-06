@@ -19,7 +19,8 @@
       "permissions": [
         "android.permission.USE_BIOMETRIC",
         "android.permission.RECORD_AUDIO",
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.USE_FINGERPRINT"
       ],
       "predictiveBackGestureEnabled": false
     },
@@ -65,6 +66,12 @@
       ],
       "expo-background-task",
       "onnxruntime-react-native"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "eead03ad-c10a-43ff-a4c3-e5a7558c95fb"
+      }
+    },
+    "owner": "memory-journal"
   }
 }

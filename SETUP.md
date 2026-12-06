@@ -112,10 +112,12 @@ Good to know about Render's free plan:
     eas env:create --name EXPO_PUBLIC_API_URL --value SITE --environment preview --environment production --visibility plaintext
     ```
 
-15. Build it in the cloud (10–20 minutes):
+15. Build it in the cloud (10–20 minutes). This repo uses Git's SHA-256 commit ids, which EAS
+    rejects ("gitCommitHash length must be 40"), so tell EAS not to read Git. It still skips
+    everything in `.gitignore` (node_modules, `.env`):
 
     ```powershell
-    eas build --platform android --profile preview
+    $env:EAS_NO_VCS='1'; eas build --platform android --profile preview
     ```
 
     When it asks to generate an Android keystore, say **yes**.
