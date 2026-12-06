@@ -10,6 +10,7 @@ import {
   openRemote,
   pullEntries,
   readKeyBundle,
+  readEntry,
   readManifest,
   sealForUpload,
   type DriveApi,
@@ -145,7 +146,7 @@ export async function syncNow(dk: Uint8Array, bundle: KeyBundle, onProgress?: (d
   const base = remoteManifest.seq >= local.seq ? remoteManifest : local;
 
   const pulled = await pullEntries(d, remote, fk, base, await entryRevs(), onProgress);
-  for (const p of pulled.entries) await importEntry(p.entry, p.rev);
+  for (const p of pulled.entries) await importEntry(readEntry(p.entry), p.rev);
   for (const id of pulled.removed) await removeEntry(id);
 
   const changed = (await allEntriesWithRev()).filter(({ entry, rev }) => {

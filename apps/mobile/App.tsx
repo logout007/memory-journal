@@ -10,8 +10,8 @@ import { Settings } from './src/screens/Settings';
 import { Home } from './src/screens/Home';
 import { CheckIn } from './src/screens/CheckIn';
 import { EntryView } from './src/screens/EntryView';
-import { pendingEntries } from './src/services/db';
-import { fileEntry, releaseModel } from './src/services/llm';
+import { pendingEntries, unscoredEntries } from './src/services/db';
+import { fileEntry, modelInstalled, releaseModel, scoreMood } from './src/services/llm';
 import { commitEntry, endSession, startSession } from './src/services/session';
 import { hasJournalKey } from './src/services/vault';
 import { flushQuietly, registerBackgroundSync } from './src/services/sync';
@@ -87,6 +87,23 @@ export default function App() {
       // File any day that was saved raw because the model failed or the app closed mid-filing.
       for (const e of await pendingEntries()) {
         await commitEntry(await fileEntry(e, [{ field: 'events', question: 'Transcript', text: e.raw_transcript }]));
+      }
+      // Score each day's mood on-device, newest first; older entries backfill 20 at a time.
+      if (modelInstalled()) {
+        try {
+          for (;;) {
+            let scored = 0;
+            for (const e of await unscoredEntries(20)) {
+              const mood_score = await scoreMood(e);
+              if (mood_score === null) continue;
+              await commitEntry({ ...e, mood_score });
+              scored++;
+            }
+            if (scored === 0) break;
+          }
+        } catch {
+          // Scoring is best effort; stop cleanly.
+        }
       }
       await releaseModel();
       await flushQuietly();

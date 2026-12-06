@@ -1,5 +1,5 @@
 import { open, type DB } from '@op-engineering/op-sqlite';
-import { chunkEntry, vectorFromBytes, vectorToBytes, type Entry, type SearchChunk } from '@memory-journal/core';
+import { chunkEntry, readEntry, vectorFromBytes, vectorToBytes, type Entry, type SearchChunk } from '@memory-journal/core';
 
 /**
  * The journal on the phone: SQLCipher, keyed with HKDF(DK, "sqlcipher") (SPEC §2).
@@ -98,22 +98,31 @@ export async function entryRevs(): Promise<Record<string, number>> {
 
 export async function listEntries(limit = 100): Promise<Entry[]> {
   const r = await need().execute('SELECT json FROM entries ORDER BY date DESC, created_at DESC LIMIT ?', [limit]);
-  return r.rows.map((row) => JSON.parse(String(row.json)) as Entry);
+  return r.rows.map((row) => readEntry(JSON.parse(String(row.json))));
 }
 
 export async function allEntriesWithRev(): Promise<{ rev: number; entry: Entry }[]> {
   const r = await need().execute('SELECT json, rev FROM entries');
-  return r.rows.map((row) => ({ rev: Number(row.rev), entry: JSON.parse(String(row.json)) as Entry }));
+  return r.rows.map((row) => ({ rev: Number(row.rev), entry: readEntry(JSON.parse(String(row.json))) }));
 }
 
 export async function getEntry(id: string): Promise<Entry | null> {
   const r = await need().execute('SELECT json FROM entries WHERE id = ?', [id]);
-  return r.rows.length ? (JSON.parse(String(r.rows[0]!.json)) as Entry) : null;
+  return r.rows.length ? readEntry(JSON.parse(String(r.rows[0]!.json))) : null;
 }
 
 export async function pendingEntries(): Promise<Entry[]> {
   const r = await need().execute("SELECT json FROM entries WHERE filed_by = 'pending' ORDER BY created_at");
-  return r.rows.map((row) => JSON.parse(String(row.json)) as Entry);
+  return r.rows.map((row) => readEntry(JSON.parse(String(row.json))));
+}
+
+/** Filed entries with no mood score yet (rows from before scoring lack the key, which counts as null). */
+export async function unscoredEntries(limit = 20): Promise<Entry[]> {
+  const r = await need().execute(
+    "SELECT json FROM entries WHERE filed_by != 'pending' AND json_extract(json, '$.mood_score') IS NULL ORDER BY date DESC LIMIT ?",
+    [limit],
+  );
+  return r.rows.map((row) => readEntry(JSON.parse(String(row.json))));
 }
 
 // ------------------------------------------------------------------ small settings (inside the encrypted DB)

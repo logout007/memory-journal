@@ -1,6 +1,6 @@
 import { initLlama, type LlamaContext } from 'llama.rn';
 import { Directory, File, Paths } from 'expo-file-system';
-import { extractJson, llmFilePrompt, mergeLlm, ruleFile, type Answer } from '../core/filer';
+import { extractJson, llmFilePrompt, mergeLlm, parseScore, ruleFile, scorePrompt, type Answer } from '../core/filer';
 import type { Entry } from '@memory-journal/core';
 
 /** Qwen2.5 0.5B Instruct, 4-bit (~400 MB). Downloaded once on Wi-Fi, never bundled in the APK. */
@@ -59,6 +59,26 @@ export async function fileEntry(base: Entry, answers: Answer[]): Promise<Entry> 
     return mergeLlm(ruled, extractJson(res.text));
   } catch {
     return ruled;
+  }
+}
+
+/** Score how good a day felt (1-10) from its filed entry. Null on any failure or unparseable reply. */
+export async function scoreMood(e: Entry): Promise<number | null> {
+  try {
+    const c = await load();
+    if (!c) return null;
+    const { system, user } = scorePrompt(e);
+    const res = await c.completion({
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+      n_predict: 8,
+      temperature: 0,
+    });
+    return parseScore(res.text.trim().match(/\d+/)?.[0]);
+  } catch {
+    return null;
   }
 }
 

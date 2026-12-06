@@ -1,6 +1,6 @@
 import { emptyEntry, filledCount, localDate, type Entry } from '@memory-journal/core';
 import { sessionQuestions, isSkip, QUESTIONS } from '../questions';
-import { ruleFile, splitList, extractJson, mergeLlm, transcriptOf, type Answer } from '../filer';
+import { ruleFile, splitList, extractJson, mergeLlm, transcriptOf, parseScore, scorePrompt, llmFilePrompt, type Answer } from '../filer';
 import { chunkEntry, splitWithOverlap } from '@memory-journal/core';
 import { NUDGES, NUDGE_HOURS, nudgeFor } from '../nudges';
 
@@ -76,6 +76,32 @@ describe('LLM merge', () => {
   it('falls back to rules when the model returns nothing usable', () => {
     expect(mergeLlm(ruled, null)).toBe(ruled);
     expect(mergeLlm(ruled, { mood: '', food: [] })).toBe(ruled);
+  });
+});
+
+describe('mood score', () => {
+  it('parseScore accepts integers 1-10 and numeric strings of one', () => {
+    expect(parseScore(7)).toBe(7);
+    expect(parseScore('7')).toBe(7);
+    for (const v of [7.5, 0, 11, 'seven', null, undefined]) expect(parseScore(v)).toBeNull();
+  });
+  it('mergeLlm takes the score alongside other fields', () => {
+    const ruled = ruleFile(base(), answers);
+    expect(mergeLlm(ruled, { mood: 'happy', mood_score: 8 }).mood_score).toBe(8);
+  });
+  it('a score alone does not count as used', () => {
+    const ruled = ruleFile(base(), answers);
+    expect(mergeLlm(ruled, { mood_score: 8 })).toBe(ruled);
+  });
+  it('the filing prompt asks for mood_score', () => {
+    expect(llmFilePrompt(answers).system).toContain('mood_score');
+  });
+  it('scorePrompt asks for one integer and includes the entry', () => {
+    const e = { ...base(), mood: 'cheerful', summary: 'Good day', events: ['met Ana'] };
+    const p = scorePrompt(e);
+    expect(p.system).toMatch(/1 to 10/);
+    expect(p.user).toContain('cheerful');
+    expect(p.user).toContain('met Ana');
   });
 });
 

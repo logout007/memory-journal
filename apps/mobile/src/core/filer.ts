@@ -54,7 +54,8 @@ export function llmFilePrompt(answers: Answer[]): { system: string; user: string
     system:
       'You file a spoken journal into JSON. Use only what the user said. ' +
       'Return ONLY a JSON object with keys: mood (string), summary (one sentence), food (array), ' +
-      'people (array), places (array), work (string), events (array), remember (array), tags (array of 1-3 lowercase words). ' +
+      'people (array), places (array), work (string), events (array), remember (array), tags (array of 1-3 lowercase words), ' +
+      'mood_score (integer 1-10, how good the day felt). ' +
       'Use "" or [] when nothing was said.',
     user: transcriptOf(answers),
   };
@@ -100,5 +101,28 @@ export function mergeLlm(ruled: Entry, parsed: unknown): Entry {
       }
     }
   }
-  return used > 0 ? out : ruled;
+  if (used === 0) return ruled;
+  out.mood_score = parseScore(p.mood_score);
+  return out;
+}
+
+/** An integer 1-10, or a numeric string of one. Anything else is null. */
+export function parseScore(v: unknown): number | null {
+  const n = typeof v === 'string' && /^\s*\d+\s*$/.test(v) ? Number(v) : v;
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 10 ? n : null;
+}
+
+/** Prompt to score a day from an already-filed entry. */
+export function scorePrompt(e: Entry): { system: string; user: string } {
+  const lines = [
+    e.mood && `Mood: ${e.mood}`,
+    e.summary && `Summary: ${e.summary}`,
+    e.events.length > 0 && `Events: ${e.events.join('; ')}`,
+  ].filter(Boolean);
+  return {
+    system:
+      'You rate how good a day felt, from a journal entry. Reply with ONLY a single integer from 1 to 10 ' +
+      '(1 = awful, 5 = ordinary, 10 = wonderful). No words.',
+    user: lines.join('\n'),
+  };
 }
