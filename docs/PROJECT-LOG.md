@@ -76,8 +76,8 @@ Last updated: **2026-12-06**.
 7. Website answers are **one short sentence**. Journal entries show under the answer only when the model can't answer.
 8. **HUD Terminal look**, with Skia + Reanimated for the phone graphics. The owner chose Skia over a lighter SVG option.
 9. Each day gets a **mood score from 1 to 10**, set on the phone by the on-device LLM. It never goes to the server or into recall.
-11. **One entry per day.** Every guided check-in or Just talk note merges into that date's newest entry. Guided skips questions already answered in a guided session today; quick notes never remove questions. Entries from before this rule count as one full guided check-in.
 10. "USE PIN" is always offered on the lock screen. This is the same real security as before: biometric is tried first, and the vault erases the PIN slot after 10 wrong tries.
+11. **One entry per day.** Every guided check-in or Just talk note merges into that date's newest entry. Guided skips questions already answered in a guided session today; quick notes never remove questions. Entries from before this rule count as one full guided check-in.
 
 ## Known issues and open items
 
