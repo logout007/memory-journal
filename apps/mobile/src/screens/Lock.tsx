@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { BIOMETRIC_TRIES_BEFORE_PIN, MAX_PIN_TRIES, deviceLooksRooted, hasPin, rearmBiometric, unlockWithBiometric, unlockWithPinCode } from '../services/vault';
 import { backupOn } from '../services/sync';
-import { c } from '../ui/theme';
+import { c, s } from '../ui/theme';
 import { Heading, HudButton, HudInput, Label, Panel, Screen } from '../ui/hud';
 import { Fingerprint } from '../ui/Fingerprint';
 import { PinSquares } from '../ui/PinSquares';
@@ -16,9 +16,8 @@ const MESSAGES: Record<string, string> = {
 };
 
 /**
- * Fingerprint first. After a few failures (or when Android has wiped the
- * fingerprint key) the PIN becomes available; the passphrase/recovery path
- * is always one tap away.
+ * Biometric is tried first. The PIN link is offered whenever a PIN is set, the passphrase link always; the real
+ * limits are the vault's try counter and the wipe after 10 wrong PINs, not this screen.
  */
 export function Lock({ onUnlocked, onRestore }: { onUnlocked: (dk: Uint8Array) => void; onRestore: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
@@ -77,17 +76,17 @@ export function Lock({ onUnlocked, onRestore }: { onUnlocked: (dk: Uint8Array) =
       <Heading>Vault locked</Heading>
       <Label style={{ marginTop: 6 }}>AES-256 · KEY SEALED</Label>
       {rooted ? (
-        <Label style={{ color: c.red, textAlign: 'center', marginTop: 10, maxWidth: 300 }}>
+        <Text style={[s.mute, { color: c.red, textAlign: 'center', marginTop: 10, maxWidth: 300 }]}>
           This phone looks rooted. Other apps may be able to read memory or storage.
-        </Label>
+        </Text>
       ) : null}
 
       <Pressable onPress={bio} disabled={busy} style={{ marginTop: 28, marginBottom: 12 }} accessibilityRole="button" accessibilityLabel="Use fingerprint">
         <Fingerprint scanning={busy && !pinMode} />
       </Pressable>
-      <Label style={{ textAlign: 'center', maxWidth: 300, minHeight: 36, color: msg ? c.text : c.mute }}>
+      <Text style={[s.mute, { textAlign: 'center', maxWidth: 300, minHeight: 36, color: msg ? c.text : c.mute }]}>
         {msg ?? 'Your fingerprint opens the key that decrypts everything.'}
-      </Label>
+      </Text>
 
       {pinAvailable ? (
         <View style={{ width: 280, marginTop: 20 }}>

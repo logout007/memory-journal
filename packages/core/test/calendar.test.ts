@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyEntry, heatmapDays, moodLevel, onThisDay, readEntry, type Entry } from '../src/index.ts';
+import { emptyEntry, heatmapDays, heatmapStart, lookbackDates, moodLevel, onThisDay, readEntry, type Entry } from '../src/index.ts';
 
 const at = (date: string, score: number | null = null, time = '12:00:00', id = date): Entry => ({
   ...emptyEntry(id, new Date(`${date}T${time}`)),
@@ -74,5 +74,15 @@ describe('onThisDay', () => {
   });
   it('falls back to 1 week ago', () => {
     expect(onThisDay([at('2026-11-29')], '2026-12-06')?.label).toBe('1 week ago');
+  });
+});
+
+describe('lookback helpers', () => {
+  it('lists the on-this-day dates, skipping ones that do not exist', () => {
+    expect(lookbackDates('2026-12-06')).toEqual(['2025-12-06', '2026-11-06', '2026-11-29']);
+    expect(lookbackDates('2028-02-29')).toEqual(['2028-01-29', '2028-02-22']);
+  });
+  it('heatmapStart is the Monday the grid begins on', () => {
+    expect(heatmapStart('2026-12-06', 12)).toBe('2026-09-14');
   });
 });

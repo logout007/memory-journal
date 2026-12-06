@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { heatmapDays, localDate, onThisDay, type Entry, type Hit } from '@memory-journal/core';
-import { listEntries } from '../services/db';
+import { heatmapDays, heatmapStart, localDate, lookbackDates, onThisDay, type Entry, type Hit } from '@memory-journal/core';
+import { entriesOnDates, entriesSince, listEntries } from '../services/db';
 import { searchJournal } from '../services/search';
 import { downloadModel, modelInstalled } from '../services/llm';
 import { scheduleNudges } from '../services/notifications';
@@ -20,7 +20,14 @@ export function Home({ onCheckIn, onOpen, onSettings }: { onCheckIn: () => void;
   const [model, setModel] = useState<'missing' | 'downloading' | 'ready' | 'failed'>(modelInstalled() ? 'ready' : 'missing');
   const [nudges, setNudges] = useState<string | null>(null);
 
-  const load = useCallback(async () => setEntries(await listEntries()), []);
+  const [recent, setRecent] = useState<Entry[]>([]); // the heatmap's 12 weeks
+  const [past, setPast] = useState<Entry[]>([]); // the on-this-day lookback dates
+  const load = useCallback(async () => {
+    const t = localDate();
+    setEntries(await listEntries());
+    setRecent(await entriesSince(heatmapStart(t, 12)));
+    setPast(await entriesOnDates(lookbackDates(t)));
+  }, []);
   useEffect(() => {
     load();
   }, [load]);
@@ -42,9 +49,9 @@ export function Home({ onCheckIn, onOpen, onSettings }: { onCheckIn: () => void;
 
   const today = localDate();
   const doneToday = entries.some((e) => e.date === today);
-  const byId = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
-  const days = useMemo(() => heatmapDays(entries, today, 12), [entries, today]);
-  const memory = useMemo(() => onThisDay(entries, today), [entries, today]);
+  const byId = useMemo(() => new Map([...past, ...recent, ...entries].map((e) => [e.id, e])), [past, recent, entries]);
+  const days = useMemo(() => heatmapDays(recent, today, 12), [recent, today]);
+  const memory = useMemo(() => onThisDay(past, today), [past, today]);
   const open = (id: string) => {
     const e = byId.get(id);
     if (e) onOpen(e);
@@ -65,7 +72,7 @@ export function Home({ onCheckIn, onOpen, onSettings }: { onCheckIn: () => void;
         <BackupBanner />
 
         <View style={{ alignItems: 'center', marginVertical: 14 }}>
-          <VoiceRing mode="idle" size={170} onPress={onCheckIn} />
+          <VoiceRing mode="idle" size={170} onPress={onCheckIn} accessibilityLabel="Start a check-in" />
           <Label style={{ marginTop: 6 }}>Tap to check in</Label>
         </View>
 

@@ -57,6 +57,17 @@ function backCalendar(date: string, years: number, months: number): string | nul
   return localDate(out);
 }
 
+/** The dates onThisDay looks at, in priority order (a missing calendar date is skipped). */
+export function lookbackDates(date: string): string[] {
+  return [backCalendar(date, 1, 0), backCalendar(date, 0, 1), addDays(date, -7)].filter((d): d is string => d !== null);
+}
+
+/** First day (a Monday) of the grid heatmapDays builds. */
+export function heatmapStart(end: string, weeks: number): string {
+  const mondayOffset = (parse(end).getDay() + 6) % 7;
+  return addDays(end, -mondayOffset - (weeks - 1) * 7);
+}
+
 export function onThisDay(
   entries: Entry[],
   date: string,

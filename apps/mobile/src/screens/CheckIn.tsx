@@ -101,7 +101,13 @@ export function CheckIn({ onDone, onCancel }: { onDone: (e: Entry) => void; onCa
           <Text style={s.body}>{current}</Text>
         </Panel>
         <View style={{ alignItems: 'center', marginVertical: 14 }}>
-          <VoiceRing mode="live" level={mic.level} size={150} onPress={mic.listening ? mic.stop : mic.start} />
+          <VoiceRing
+            mode="live"
+            level={mic.level}
+            size={150}
+            onPress={mic.listening ? mic.stop : mic.start}
+            accessibilityLabel={mic.listening ? 'Stop recording' : 'Start recording'}
+          />
           <Label style={{ marginTop: 6 }}>{mic.listening ? 'Listening · tap to stop' : 'Tap ring to talk'}</Label>
         </View>
         {mic.error ? <Text style={[s.mute, { color: c.red, marginBottom: 8 }]}>{mic.error}</Text> : null}

@@ -1,6 +1,6 @@
 import { emptyEntry, filledCount, localDate, type Entry } from '@memory-journal/core';
 import { sessionQuestions, isSkip, QUESTIONS } from '../questions';
-import { ruleFile, splitList, extractJson, mergeLlm, transcriptOf, parseScore, scoreFromReply, scorePrompt, llmFilePrompt, type Answer } from '../filer';
+import { ruleFile, splitList, extractJson, mergeLlm, transcriptOf, parseScore, scoreFromReply, scorePrompt, scoreText, llmFilePrompt, type Answer } from '../filer';
 import { chunkEntry, splitWithOverlap } from '@memory-journal/core';
 import { NUDGES, NUDGE_HOURS, nudgeFor } from '../nudges';
 
@@ -107,6 +107,12 @@ describe('mood score', () => {
     expect(p.system).toMatch(/1 to 10/);
     expect(p.user).toContain('cheerful');
     expect(p.user).toContain('met Ana');
+  });
+  it('scoreText is empty for an empty entry and falls back to the transcript', () => {
+    expect(scoreText(base())).toBe('');
+    const e = { ...base(), raw_transcript: 'x'.repeat(900) };
+    expect(scoreText(e)).toBe('x'.repeat(600));
+    expect(scoreText({ ...e, mood: 'happy' })).toBe('Mood: happy');
   });
 });
 

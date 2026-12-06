@@ -12,7 +12,7 @@ import { Settings } from './src/screens/Settings';
 import { Home } from './src/screens/Home';
 import { CheckIn } from './src/screens/CheckIn';
 import { EntryView } from './src/screens/EntryView';
-import { pendingEntries, saveEntry, unscoredEntries } from './src/services/db';
+import { isOpen, pendingEntries, setMoodScore, unscoredEntries } from './src/services/db';
 import { fileEntry, isCheckInActive, modelInstalled, releaseModel, scoreMood } from './src/services/llm';
 import { commitEntry, endSession, sessionKey, startSession } from './src/services/session';
 import { hasJournalKey } from './src/services/vault';
@@ -97,24 +97,28 @@ export default function App() {
     void (async () => {
       // File any day that was saved raw because the model failed or the app closed mid-filing.
       for (const e of await pendingEntries()) {
+        if (!isOpen()) return;
         await commitEntry(await fileEntry(e, [{ field: 'events', question: 'Transcript', text: e.raw_transcript }]));
       }
       // Score each day's mood on-device, newest first; older entries backfill 20 at a time.
-      if (modelInstalled()) {
+      if (modelInstalled() && isOpen()) {
         const tried = new Set<string>(); // each entry is tried at most once per unlock
         try {
           scoring: for (;;) {
             const batch = (await unscoredEntries(20 + tried.size)).filter((e) => !tried.has(e.id)).slice(0, 20);
             if (batch.length === 0) break;
+            let scored = 0;
             for (const e of batch) {
-              if (isCheckInActive()) break scoring;
+              if (isCheckInActive() || !isOpen()) break scoring;
               tried.add(e.id);
               const mood_score = await scoreMood(e);
+              if (!isOpen()) break scoring;
               if (mood_score === null) continue;
-              const scoredEntry = { ...e, mood_score };
-              const rev = await saveEntry(scoredEntry);
-              await queueEntry(sessionKey(), scoredEntry, rev).catch(() => {});
+              scored++;
+              const rev = await setMoodScore(e.id, mood_score);
+              await queueEntry(sessionKey(), { ...e, mood_score }, rev).catch(() => {});
             }
+            if (scored === 0) break; // a whole batch scored nothing: stop wasting LLM calls
           }
         } catch {
           // Scoring is best effort; stop cleanly.

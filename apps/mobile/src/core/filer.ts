@@ -118,17 +118,23 @@ export function scoreFromReply(text: string): number | null {
   return m ? parseScore(m[1]) : null;
 }
 
-/** Prompt to score a day from an already-filed entry. */
-export function scorePrompt(e: Entry): { system: string; user: string } {
+/** The text a day is scored from: mood, summary and events, else the start of the transcript. '' means skip. */
+export function scoreText(e: Entry): string {
   const lines = [
     e.mood && `Mood: ${e.mood}`,
     e.summary && `Summary: ${e.summary}`,
     e.events.length > 0 && `Events: ${e.events.join('; ')}`,
   ].filter(Boolean);
+  if (lines.length > 0) return lines.join('\n');
+  return (e.raw_transcript ?? '').trim().slice(0, 600);
+}
+
+/** Prompt to score a day from an already-filed entry. */
+export function scorePrompt(e: Entry): { system: string; user: string } {
   return {
     system:
       'You rate how good a day felt, from a journal entry. Reply with ONLY a single integer from 1 to 10 ' +
       '(1 = awful, 5 = ordinary, 10 = wonderful). No words.',
-    user: lines.join('\n'),
+    user: scoreText(e),
   };
 }

@@ -125,6 +125,33 @@ export async function unscoredEntries(limit = 20): Promise<Entry[]> {
   return r.rows.map((row) => readEntry(JSON.parse(String(row.json))));
 }
 
+/** Entries dated on or after `date` (YYYY-MM-DD), newest first. */
+export async function entriesSince(date: string): Promise<Entry[]> {
+  const r = await need().execute('SELECT json FROM entries WHERE date >= ? ORDER BY date DESC, created_at DESC', [date]);
+  return r.rows.map((row) => readEntry(JSON.parse(String(row.json))));
+}
+
+/** Entries dated exactly on one of `dates`. */
+export async function entriesOnDates(dates: string[]): Promise<Entry[]> {
+  if (dates.length === 0) return [];
+  const r = await need().execute(
+    `SELECT json FROM entries WHERE date IN (${dates.map(() => '?').join(',')}) ORDER BY date DESC, created_at DESC`,
+    dates,
+  );
+  return r.rows.map((row) => readEntry(JSON.parse(String(row.json))));
+}
+
+/** Set an entry's mood score without touching its search chunks. Returns the new rev. */
+export async function setMoodScore(id: string, score: number): Promise<number> {
+  const r = await need().execute('SELECT json, rev FROM entries WHERE id = ?', [id]);
+  if (!r.rows.length) throw new Error('Entry not found');
+  const json = JSON.parse(String(r.rows[0]!.json));
+  json.mood_score = score;
+  const rev = Number(r.rows[0]!.rev) + 1;
+  await need().execute('UPDATE entries SET json = ?, rev = ? WHERE id = ?', [JSON.stringify(json), rev, id]);
+  return rev;
+}
+
 // ------------------------------------------------------------------ small settings (inside the encrypted DB)
 
 export async function getKv(k: string): Promise<string | null> {

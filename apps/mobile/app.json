@@ -6,11 +6,11 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#16191c",
+    "backgroundColor": "#050807",
     "android": {
       "package": "dev.pinaki.memoryjournal",
       "adaptiveIcon": {
-        "backgroundColor": "#16191c",
+        "backgroundColor": "#050807",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

@@ -115,7 +115,7 @@ export function App() {
 
   return (
     <div className={phase.name === 'ready' ? 'shell ready-phase' : 'shell'}>
-      <Backdrop />
+      {phase.name !== 'ready' && phase.name !== 'fatal' && <Backdrop />}
       <header className="top">
         <div className="brand">
           <span className="ring" aria-hidden />
@@ -372,7 +372,7 @@ function Ask({ journal, api, embedder, onOpen }: { journal: Journal; api: Api; e
                     ))}
                   </ul>
                 )}
-                <OnThisDay journal={journal} />
+                {i === turns.length - 1 && <OnThisDay journal={journal} />}
               </>
             )}
           </article>
@@ -423,11 +423,15 @@ function OnThisDay({ journal }: { journal: Journal }) {
     );
   }
   const first = journal.entries.reduce<string>((m, e) => (!m || e.date < m ? e.date : m), '') || localDate();
-  const [y, mo, d] = first.split('-');
+  const [y, mo, d] = first.split('-').map(Number) as [number, number, number];
+  // 29 Feb has no twin next year: use 28 Feb.
+  const day = mo === 2 && d === 29 ? 28 : d;
+  const arrives = `${y + 1}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  if (arrives <= localDate()) return null; // the earliest entry is over a year old: nothing to promise
   return (
     <div className="panel otd">
       <div className="otd-label">ON THIS DAY</div>
-      <p className="mute">No entry yet: your first one-year memory arrives {fmtDate(`${Number(y) + 1}-${mo}-${d}`)}</p>
+      <p className="mute">No entry yet: your first one-year memory arrives {fmtDate(arrives)}</p>
     </div>
   );
 }

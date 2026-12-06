@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { FIELDS, filledCount, onThisDay, type Entry } from '@memory-journal/core';
-import { listEntries } from '../services/db';
+import { FIELDS, filledCount, lookbackDates, onThisDay, type Entry } from '@memory-journal/core';
+import { entriesOnDates } from '../services/db';
 import { Heading, Label, Panel, Screen } from '../ui/hud';
 import { OnThisDay } from '../ui/OnThisDay';
 import { c, font, s } from '../ui/theme';
@@ -11,8 +11,8 @@ export function EntryView({ entry, onBack, onOpen }: { entry: Entry; onBack: () 
   const title = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
   const [all, setAll] = useState<Entry[]>([]);
   useEffect(() => {
-    listEntries(100000).then(setAll).catch(() => {});
-  }, []);
+    entriesOnDates(lookbackDates(entry.date)).then(setAll).catch(() => {});
+  }, [entry.date]);
   const memory = useMemo(() => onThisDay(all, entry.date), [all, entry.date]);
   const n = filledCount(entry);
   const rows = FIELDS.filter((f) => f !== 'summary' && f !== 'tags')

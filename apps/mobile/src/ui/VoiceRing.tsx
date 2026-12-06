@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Pressable } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, Line, Path, Skia, vec } from '@shopify/react-native-skia';
 import {
@@ -91,11 +91,13 @@ export function VoiceRing({
   level,
   size = 180,
   onPress,
+  accessibilityLabel = 'Voice',
 }: {
   mode: 'idle' | 'live' | 'busy';
   level?: SharedValue<number>;
   size?: number;
   onPress?: () => void;
+  accessibilityLabel?: string;
 }) {
   const reduced = useReducedMotion();
   const fallback = useSharedValue(0);
@@ -113,7 +115,7 @@ export function VoiceRing({
   }, [mode, reduced, phase]);
 
   const coreR = size * 0.2;
-  const mic = micPath(cx, size * 0.055);
+  const mic = useMemo(() => micPath(cx, size * 0.055), [cx, size]);
 
   const canvas = (
     <Canvas style={{ width: size, height: size }}>
@@ -132,7 +134,7 @@ export function VoiceRing({
 
   if (!onPress) return canvas;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Voice" hitSlop={8}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={8}>
       {canvas}
     </Pressable>
   );

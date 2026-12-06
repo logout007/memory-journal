@@ -14,10 +14,12 @@
     "preview": {
       "distribution": "internal",
       "environment": "preview",
+      "env": { "GRADLE_OPTS": "-Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false" },
       "android": { "buildType": "apk" }
     },
     "production": {
       "environment": "production",
+      "env": { "GRADLE_OPTS": "-Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false" },
       "autoIncrement": true
     }
   }

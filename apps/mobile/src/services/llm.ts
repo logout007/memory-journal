@@ -1,6 +1,6 @@
 import { initLlama, type LlamaContext } from 'llama.rn';
 import { Directory, File, Paths } from 'expo-file-system';
-import { extractJson, llmFilePrompt, mergeLlm, scoreFromReply, ruleFile, scorePrompt, type Answer } from '../core/filer';
+import { extractJson, llmFilePrompt, mergeLlm, scoreFromReply, ruleFile, scorePrompt, scoreText, type Answer } from '../core/filer';
 import type { Entry } from '@memory-journal/core';
 
 /** Qwen2.5 0.5B Instruct, 4-bit (~400 MB). Downloaded once on Wi-Fi, never bundled in the APK. */
@@ -71,6 +71,7 @@ export async function fileEntry(base: Entry, answers: Answer[]): Promise<Entry> 
 /** Score how good a day felt (1-10) from its filed entry. Null on any failure or unparseable reply. */
 export async function scoreMood(e: Entry): Promise<number | null> {
   try {
+    if (!scoreText(e)) return null; // nothing to judge: never load the model for it
     const c = await load();
     if (!c) return null;
     const { system, user } = scorePrompt(e);
