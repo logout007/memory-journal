@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { isCryptoError, parseKeyBundle, type KeyBundle } from '@memory-journal/crypto';
 import { DriveClient, openRemote, readKeyBundle } from '@memory-journal/core';
 import { accessToken, signIn } from '../services/google';
@@ -9,6 +9,7 @@ import { startSession } from '../services/session';
 import { syncNow } from '../services/sync';
 import { PinSetup } from './Setup';
 import { c, s } from '../ui/theme';
+import { Heading, HudButton, HudInput, Label, Screen } from '../ui/hud';
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -101,16 +102,17 @@ export function Restore({ onDone, onBack }: { onDone: (dk: Uint8Array) => void; 
   };
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <Text style={s.h1}>{local ? 'Unlock with passphrase' : 'Restore journal'}</Text>
+    <Screen>
+    <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <Heading style={{ fontSize: 20 }}>{local ? 'Unlock with passphrase' : 'Restore journal'}</Heading>
 
       {step === 'signin' && (
         <View style={{ marginTop: 16 }}>
           <Text style={s.body}>Sign in with the Google account that holds your journal backup.</Text>
           {err ? <Text style={[s.mute, { color: c.red, marginTop: 8 }]}>{err}</Text> : null}
-          <Pressable style={[s.btn, { marginTop: 20 }]} onPress={findBundle}>
-            <Text style={s.btnText}>Sign in with Google</Text>
-          </Pressable>
+          <View style={{ marginTop: 20 }}>
+            <HudButton title="Sign in with Google" onPress={findBundle} />
+          </View>
         </View>
       )}
 
@@ -118,32 +120,30 @@ export function Restore({ onDone, onBack }: { onDone: (dk: Uint8Array) => void; 
         <View style={{ marginTop: 16 }}>
           <View style={{ flexDirection: 'row', marginBottom: 12 }}>
             {(['passphrase', 'recovery'] as const).map((m) => (
-              <Pressable key={m} onPress={() => setMode(m)} style={[s.ghost, { flex: 1, marginRight: m === 'passphrase' ? 8 : 0, borderColor: mode === m ? c.text : c.glowDim }]}>
+              <Pressable key={m} onPress={() => setMode(m)} style={[s.ghost, { flex: 1, marginRight: m === 'passphrase' ? 8 : 0, borderColor: mode === m ? c.glow : c.glowDim, backgroundColor: mode === m ? c.glowFill : 'transparent' }]}>
                 <Text style={s.ghostText}>{m === 'passphrase' ? 'Passphrase' : 'Recovery code'}</Text>
               </Pressable>
             ))}
           </View>
-          <TextInput
-            style={s.input}
+          <HudInput
             value={secret}
             onChangeText={setSecret}
             secureTextEntry={mode === 'passphrase'}
             autoCapitalize={mode === 'recovery' ? 'characters' : 'none'}
             autoCorrect={false}
             placeholder={mode === 'passphrase' ? 'Passphrase' : 'XXXX-XXXX-…'}
-            placeholderTextColor={c.mute}
             onSubmitEditing={open}
           />
           {err ? <Text style={[s.mute, { color: c.red, marginTop: 8 }]}>{err}</Text> : null}
-          <Pressable style={[s.btn, { marginTop: 14 }]} onPress={open}>
-            <Text style={s.btnText}>Unlock</Text>
-          </Pressable>
+          <View style={{ marginTop: 14 }}>
+            <HudButton title="Unlock" onPress={open} />
+          </View>
         </View>
       )}
 
       {(step === 'working' || step === 'pulling') && (
         <View style={{ marginTop: 40, alignItems: 'center' }}>
-          <ActivityIndicator color={c.text} />
+          <ActivityIndicator color={c.glow} />
           <Text style={[s.mute, { marginTop: 12, textAlign: 'center' }]}>
             {step === 'pulling' ? progress || 'Downloading your journal…' : 'Working… a passphrase check can take up to a minute.'}
           </Text>
@@ -159,9 +159,10 @@ export function Restore({ onDone, onBack }: { onDone: (dk: Uint8Array) => void; 
 
       {(step === 'signin' || step === 'secret') && (
         <Pressable style={{ marginTop: 24, alignItems: 'center' }} onPress={onBack}>
-          <Text style={[s.mute, { textDecorationLine: 'underline' }]}>Back</Text>
+          <Label style={{ color: c.glow }}>Back</Label>
         </Pressable>
       )}
     </ScrollView>
+    </Screen>
   );
 }

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { BIOMETRIC_TRIES_BEFORE_PIN, MAX_PIN_TRIES, deviceLooksRooted, hasPin, rearmBiometric, unlockWithBiometric, unlockWithPinCode } from '../services/vault';
-import { c, s } from '../ui/theme';
-import { VoiceRing } from '../ui/VoiceRing'; // TEMP Task 5
+import { backupOn } from '../services/sync';
+import { c } from '../ui/theme';
+import { Heading, HudButton, HudInput, Label, Panel, Screen } from '../ui/hud';
+import { Fingerprint } from '../ui/Fingerprint';
+import { PinSquares } from '../ui/PinSquares';
 
 const MESSAGES: Record<string, string> = {
   'no-biometric': 'No fingerprint or face unlock is set up on this phone. Use your PIN, or add a fingerprint in Android settings.',
@@ -25,6 +28,7 @@ export function Lock({ onUnlocked, onRestore }: { onUnlocked: (dk: Uint8Array) =
   const [pinAvailable, setPinAvailable] = useState(false);
   const [pin, setPin] = useState('');
   const [rooted, setRooted] = useState(false);
+  const [backup, setBackup] = useState<boolean | null>(null);
   const needRearm = useRef(false);
 
   const bio = async () => {
@@ -62,49 +66,77 @@ export function Lock({ onUnlocked, onRestore }: { onUnlocked: (dk: Uint8Array) =
   useEffect(() => {
     hasPin().then(setPinAvailable);
     deviceLooksRooted().then(setRooted);
+    // Only a non-secret on/off flag is knowable while locked (the DB is closed).
+    backupOn().then(setBackup).catch(() => {});
     bio();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <View style={[s.screen, { justifyContent: 'center', alignItems: 'center' }]}>
-      <VoiceRing mode="idle" size={120} />{/* TEMP Task 5 */}
-      <View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 3, borderColor: c.red, marginBottom: 24 }} />
-      <Text style={s.h1}>Unlock journal</Text>
+    <Screen style={{ justifyContent: 'center', alignItems: 'center' }}>
+      <Heading>Vault locked</Heading>
+      <Label style={{ marginTop: 6 }}>AES-256 · KEY SEALED</Label>
       {rooted ? (
-        <Text style={[s.mute, { color: c.red, textAlign: 'center', marginTop: 8, maxWidth: 300 }]}>
+        <Label style={{ color: c.red, textAlign: 'center', marginTop: 10, maxWidth: 300 }}>
           This phone looks rooted. Other apps may be able to read memory or storage.
-        </Text>
+        </Label>
       ) : null}
-      <Text style={[s.mute, { textAlign: 'center', marginTop: 8, maxWidth: 300 }]}>{msg ?? 'Your fingerprint opens the key that decrypts everything.'}</Text>
 
-      {pinMode && pinAvailable ? (
-        <View style={{ width: 240, marginTop: 20 }}>
-          <TextInput
-            style={[s.input, { textAlign: 'center', letterSpacing: 6 }]}
-            value={pin}
-            onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 12))}
-            keyboardType="number-pad"
-            secureTextEntry
-            placeholder="PIN"
-            placeholderTextColor={c.mute}
-            onSubmitEditing={tryPin}
-            editable={!busy}
-          />
-          <Pressable style={[s.btn, { marginTop: 10, opacity: busy || pin.length < 6 ? 0.5 : 1 }]} onPress={tryPin} disabled={busy || pin.length < 6}>
-            <Text style={s.btnText}>{busy ? 'Checking…' : 'Unlock with PIN'}</Text>
-          </Pressable>
+      <Pressable onPress={bio} disabled={busy} style={{ marginTop: 28, marginBottom: 12 }} accessibilityRole="button" accessibilityLabel="Use fingerprint">
+        <Fingerprint scanning={busy && !pinMode} />
+      </Pressable>
+      <Label style={{ textAlign: 'center', maxWidth: 300, minHeight: 36, color: msg ? c.text : c.mute }}>
+        {msg ?? 'Your fingerprint opens the key that decrypts everything.'}
+      </Label>
+
+      {pinAvailable ? (
+        <View style={{ width: 280, marginTop: 20 }}>
+          <PinSquares length={pin.length} filled={pin.length} />
+          {pinMode ? (
+            <>
+              <HudInput
+                style={{ textAlign: 'center', letterSpacing: 6, marginTop: 14 }}
+                value={pin}
+                onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 12))}
+                keyboardType="number-pad"
+                secureTextEntry
+                placeholder="PIN"
+                onSubmitEditing={tryPin}
+                editable={!busy}
+              />
+              <View style={{ marginTop: 10 }}>
+                <HudButton title={busy ? 'Checking…' : 'Unlock with PIN'} onPress={tryPin} disabled={busy || pin.length < 6} />
+              </View>
+            </>
+          ) : null}
         </View>
       ) : null}
 
-      <Pressable style={[pinMode ? s.ghost : s.btn, { marginTop: 14, minWidth: 240, opacity: busy ? 0.5 : 1 }]} onPress={bio} disabled={busy}>
-        <Text style={pinMode ? s.ghostText : s.btnText}>{busy && !pinMode ? 'Waiting…' : 'Use fingerprint'}</Text>
-      </Pressable>
-      {pinMode ? (
-        <Pressable style={{ marginTop: 18 }} onPress={onRestore}>
-          <Text style={[s.mute, { textDecorationLine: 'underline' }]}>Use passphrase or recovery code</Text>
+      <View style={{ flexDirection: 'row', marginTop: 22, opacity: busy ? 0.5 : 1 }}>
+        {pinMode ? (
+          <>
+            <Pressable onPress={bio} disabled={busy} hitSlop={10}>
+              <Label style={{ color: c.glow }}>Fingerprint</Label>
+            </Pressable>
+            <Label style={{ marginHorizontal: 8 }}>·</Label>
+          </>
+        ) : null}
+        {pinAvailable && !pinMode ? (
+          <Pressable onPress={() => setPinMode(true)} hitSlop={10}>
+            <Label style={{ color: c.glow }}>Use PIN</Label>
+          </Pressable>
+        ) : null}
+        {pinAvailable && !pinMode ? <Label style={{ marginHorizontal: 8 }}>·</Label> : null}
+        <Pressable onPress={onRestore} hitSlop={10}>
+          <Label style={{ color: c.glow }}>Use passphrase</Label>
         </Pressable>
+      </View>
+
+      {backup !== null ? (
+        <Panel label="Status" style={{ marginTop: 28, width: 280 }}>
+          <Label style={{ color: backup ? c.glow : c.mute }}>Backup · {backup ? 'on' : 'off'}</Label>
+        </Panel>
       ) : null}
-    </View>
+    </Screen>
   );
 }

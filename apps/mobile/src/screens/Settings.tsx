@@ -12,6 +12,7 @@ import { setPin } from '../services/vault';
 import { PinSetup } from './Setup';
 import { BackupBanner } from '../ui/BackupBanner';
 import { c, s } from '../ui/theme';
+import { Heading, HudButton, Label, Panel, Screen } from '../ui/hud';
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const ago = (t: number) => {
@@ -90,24 +91,24 @@ export function Settings({ onBack, onLock }: { onBack: () => void; onLock: () =>
     });
 
   const Row = ({ title, detail, children }: { title: string; detail?: string; children?: React.ReactNode }) => (
-    <View style={[s.card, { marginBottom: 12 }]}>
-      <Text style={s.body}>{title}</Text>
-      {detail ? <Text style={[s.mute, { marginTop: 4 }]}>{detail}</Text> : null}
+    <Panel label={title} style={{ marginBottom: 12 }}>
+      {detail ? <Text style={s.mute}>{detail}</Text> : null}
       {children}
-    </View>
+    </Panel>
   );
   const Btn = ({ label, onPress, primary }: { label: string; onPress: () => void; primary?: boolean }) => (
-    <Pressable style={[primary ? s.btn : s.ghost, { marginTop: 10, opacity: busy ? 0.5 : 1 }]} onPress={onPress} disabled={!!busy}>
-      <Text style={primary ? s.btnText : s.ghostText}>{label}</Text>
-    </Pressable>
+    <View style={{ marginTop: 10 }}>
+      <HudButton kind={primary ? 'solid' : 'line'} title={label} onPress={onPress} disabled={!!busy} />
+    </View>
   );
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 40 }}>
-      <Pressable onPress={onBack}>
-        <Text style={[s.mute, { marginBottom: 8 }]}>← Back</Text>
+    <Screen>
+    <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <Pressable onPress={onBack} hitSlop={12}>
+        <Label style={{ color: c.glow, marginBottom: 8 }}>‹ Back</Label>
       </Pressable>
-      <Text style={[s.h1, { marginBottom: 16 }]}>Settings</Text>
+      <Heading style={{ marginBottom: 16 }}>Settings</Heading>
       <BackupBanner onChange={refresh} />
       {busy ? <Text style={[s.mute, { marginBottom: 8 }]}>{busy === 'backup' || busy === 'sync' ? 'Syncing…' : busy === 'model' ? 'Downloading…' : busy}</Text> : null}
       {msg ? <Text style={[s.mute, { color: c.text, marginBottom: 12 }]}>{msg}</Text> : null}
@@ -166,5 +167,6 @@ export function Settings({ onBack, onLock }: { onBack: () => void; onLock: () =>
 
       <Btn label="Lock now" onPress={onLock} primary />
     </ScrollView>
+    </Screen>
   );
 }

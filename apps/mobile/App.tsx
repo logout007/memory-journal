@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Text, View } from 'react-native';
+import { AppState, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenCapture from 'expo-screen-capture';
 import * as Notifications from 'expo-notifications';
@@ -18,6 +19,8 @@ import { hasJournalKey } from './src/services/vault';
 import { flushQuietly, queueEntry, registerBackgroundSync } from './src/services/sync';
 import { downloadSearchModelOnWifi, indexPending } from './src/services/embed';
 import { c, font } from './src/ui/theme';
+import { VaultOpen } from './src/ui/VaultOpen';
+import { useReducedMotion } from './src/ui/motion';
 import type { Entry } from '@memory-journal/core';
 
 type Gate = 'loading' | 'setup' | 'restore' | 'locked' | 'open';
@@ -31,6 +34,8 @@ export default function App() {
     [font.regular]: require('./assets/fonts/JetBrainsMono-Regular.ttf'),
     [font.bold]: require('./assets/fonts/JetBrainsMono-Bold.ttf'),
   });
+  const reduced = useReducedMotion();
+  const [vault, setVault] = useState(false);
   const [gate, setGate] = useState<Gate>('loading');
   const [view, setView] = useState<View_>({ name: 'home' });
   const [homeKey, setHomeKey] = useState(0);
@@ -83,6 +88,7 @@ export default function App() {
       setFatal(`Could not open the journal: ${e instanceof Error ? e.message : String(e)}`);
       throw e;
     }
+    setVault(true); // purely visual; unlock never waits for it
     setGate('open');
     setView(wantCheckIn.current ? { name: 'checkin' } : { name: 'home' });
     wantCheckIn.current = false;
@@ -148,7 +154,7 @@ export default function App() {
         }}
       />
     );
-  else if (view.name === 'entry') screen = <EntryView entry={view.entry} onBack={() => setView({ name: 'home' })} />;
+  else if (view.name === 'entry') screen = <EntryView entry={view.entry} onBack={() => setView({ name: 'home' })} onOpen={(entry) => setView({ name: 'entry', entry })} />;
   else if (view.name === 'settings') screen = <Settings onBack={() => setView({ name: 'home' })} onLock={lock} />;
   else
     screen = (
@@ -160,10 +166,20 @@ export default function App() {
       />
     );
 
+  // Cross-fade between views; absolute so the leaving and entering views overlap instead of stacking.
+  const screenKey = fatal ? 'fatal' : gate === 'open' ? `open-${view.name}` : gate;
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style="light" />
-      {screen}
-    </>
+      <Animated.View
+        key={screenKey}
+        style={StyleSheet.absoluteFill}
+        entering={reduced ? undefined : FadeIn.duration(180)}
+        exiting={reduced ? undefined : FadeOut.duration(120)}
+      >
+        {screen}
+      </Animated.View>
+      {vault && gate === 'open' ? <VaultOpen onDone={() => setVault(false)} /> : null}
+    </View>
   );
 }

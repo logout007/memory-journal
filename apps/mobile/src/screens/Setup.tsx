@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { MIN_PASSPHRASE_CHARS, checkPassphrase, checkPin, isCryptoError } from '@memory-journal/crypto';
 import { createJournalKey, setPin, storeJournalKey, type NewKey } from '../services/vault';
-import { c, s } from '../ui/theme';
+import { c, font, s } from '../ui/theme';
+import { Heading, HudButton, HudInput, Panel, Screen } from '../ui/hud';
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -27,12 +28,12 @@ export function PinSetup({ onPin, busy }: { onPin: (pin: string) => void; busy?:
       <Text style={[s.mute, { marginVertical: 8 }]}>
         For when the fingerprint won't work. It stays on this phone only and is erased after 10 wrong tries.
       </Text>
-      <TextInput style={s.input} value={a} onChangeText={(t) => setA(digits(t))} keyboardType="number-pad" secureTextEntry placeholder="PIN (6–12 digits)" placeholderTextColor={c.mute} />
-      <TextInput style={[s.input, { marginTop: 8 }]} value={b} onChangeText={(t) => setB(digits(t))} keyboardType="number-pad" secureTextEntry placeholder="Same PIN again" placeholderTextColor={c.mute} />
+      <HudInput value={a} onChangeText={(t) => setA(digits(t))} keyboardType="number-pad" secureTextEntry placeholder="PIN (6–12 digits)" />
+      <HudInput style={{ marginTop: 8 }} value={b} onChangeText={(t) => setB(digits(t))} keyboardType="number-pad" secureTextEntry placeholder="Same PIN again" />
       {err ? <Text style={[s.mute, { color: c.red, marginTop: 8 }]}>{err}</Text> : null}
-      <Pressable style={[s.btn, { marginTop: 14, opacity: busy ? 0.5 : 1 }]} onPress={go} disabled={busy}>
-        <Text style={s.btnText}>{busy ? 'Saving…' : 'Set PIN'}</Text>
-      </Pressable>
+      <View style={{ marginTop: 14 }}>
+        <HudButton title={busy ? 'Saving…' : 'Set PIN'} onPress={go} disabled={busy} />
+      </View>
     </View>
   );
 }
@@ -88,18 +89,19 @@ export function Setup({ onDone, onRestore }: { onDone: (dk: Uint8Array) => Promi
   };
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <Text style={s.h1}>Memory Journal</Text>
+    <Screen>
+    <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <Heading style={{ fontSize: 22 }}>Memory Journal</Heading>
 
       {step === 'welcome' && (
         <View style={{ marginTop: 16 }}>
           <Text style={s.body}>Everything you say stays encrypted on this phone. The backup on Google Drive is encrypted too, with a key only you hold.</Text>
-          <Pressable style={[s.btn, { marginTop: 24 }]} onPress={() => setStep('passphrase')}>
-            <Text style={s.btnText}>Start a new journal</Text>
-          </Pressable>
-          <Pressable style={[s.ghost, { marginTop: 12 }]} onPress={onRestore}>
-            <Text style={s.ghostText}>Restore from Google Drive</Text>
-          </Pressable>
+          <View style={{ marginTop: 24 }}>
+            <HudButton title="Start a new journal" onPress={() => setStep('passphrase')} />
+          </View>
+          <View style={{ marginTop: 12 }}>
+            <HudButton kind="line" title="Restore from Google Drive" onPress={onRestore} />
+          </View>
         </View>
       )}
 
@@ -110,18 +112,18 @@ export function Setup({ onDone, onRestore }: { onDone: (dk: Uint8Array) => Promi
             At least {MIN_PASSPHRASE_CHARS} characters; a few random words is best. You'll need it on the website and on a new phone. Nobody can reset it,
             not even the server.
           </Text>
-          <TextInput style={s.input} value={p1} onChangeText={setP1} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Passphrase" placeholderTextColor={c.mute} />
-          <TextInput style={[s.input, { marginTop: 8 }]} value={p2} onChangeText={setP2} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Same passphrase again" placeholderTextColor={c.mute} />
+          <HudInput value={p1} onChangeText={setP1} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Passphrase" />
+          <HudInput style={{ marginTop: 8 }} value={p2} onChangeText={setP2} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Same passphrase again" />
           {err ? <Text style={[s.mute, { color: c.red, marginTop: 8 }]}>{err}</Text> : null}
-          <Pressable style={[s.btn, { marginTop: 14 }]} onPress={makeKey}>
-            <Text style={s.btnText}>Create key</Text>
-          </Pressable>
+          <View style={{ marginTop: 14 }}>
+            <HudButton title="Create key" onPress={makeKey} />
+          </View>
         </View>
       )}
 
       {step === 'working' && (
         <View style={{ marginTop: 40, alignItems: 'center' }}>
-          <ActivityIndicator color={c.text} />
+          <ActivityIndicator color={c.glow} />
           <Text style={[s.mute, { marginTop: 12, textAlign: 'center' }]}>Hardening your passphrase. This is slow on purpose and can take up to a minute.</Text>
         </View>
       )}
@@ -132,18 +134,18 @@ export function Setup({ onDone, onRestore }: { onDone: (dk: Uint8Array) => Promi
           <Text style={[s.mute, { marginVertical: 8 }]}>
             Write it on paper and keep it somewhere safe. It opens the journal if you forget the passphrase. It is shown only this once.
           </Text>
-          <View style={[s.card, { marginVertical: 8 }]}>
-            <Text selectable={false} style={{ color: c.text, fontSize: 20, fontFamily: 'monospace', letterSpacing: 1, lineHeight: 32, textAlign: 'center' }}>
+          <Panel label="Recovery code" style={{ marginVertical: 8 }}>
+            <Text selectable={false} style={{ color: c.text, fontSize: 20, fontFamily: font.regular, fontWeight: 'normal', letterSpacing: 1, lineHeight: 32, textAlign: 'center' }}>
               {key.recovery.code}
             </Text>
-          </View>
+          </Panel>
           <Pressable style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }} onPress={() => setWrote(!wrote)}>
-            <View style={{ width: 22, height: 22, borderRadius: 4, borderWidth: 2, borderColor: c.text, backgroundColor: wrote ? c.text : 'transparent', marginRight: 10 }} />
+            <View style={{ width: 22, height: 22, borderRadius: 2, borderWidth: 2, borderColor: c.glow, backgroundColor: wrote ? c.glow : 'transparent', marginRight: 10 }} />
             <Text style={s.body}>I wrote it down</Text>
           </Pressable>
-          <Pressable style={[s.btn, { marginTop: 16, opacity: wrote ? 1 : 0.4 }]} onPress={() => setStep('pin')} disabled={!wrote}>
-            <Text style={s.btnText}>Continue</Text>
-          </Pressable>
+          <View style={{ marginTop: 16 }}>
+            <HudButton title="Continue" onPress={() => setStep('pin')} disabled={!wrote} />
+          </View>
         </View>
       )}
 
@@ -155,5 +157,6 @@ export function Setup({ onDone, onRestore }: { onDone: (dk: Uint8Array) => Promi
         </View>
       )}
     </ScrollView>
+    </Screen>
   );
 }
