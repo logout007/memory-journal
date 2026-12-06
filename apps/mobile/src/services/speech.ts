@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 
+const QUIET_ERRORS = new Set(['no-speech', 'client', 'aborted', 'speech-timeout']);
+
 /** On-device dictation only. Audio never goes to a server. */
 export function useDictation(lang = 'en-IN') {
   const [listening, setListening] = useState(false);
@@ -20,7 +22,10 @@ export function useDictation(lang = 'en-IN') {
     }
   });
   useSpeechRecognitionEvent('error', (e) => {
-    if (e.error !== 'no-speech') setError(e.message || e.error);
+    // 'client' is what Android's on-device recognizer reports when a continuous
+    // session ends (after delivering the text), and 'aborted' follows our own stop():
+    // neither is a real failure, so don't show them.
+    if (!QUIET_ERRORS.has(e.error)) setError(e.message || e.error);
     setListening(false);
   });
 
