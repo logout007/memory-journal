@@ -176,3 +176,29 @@ summary { cursor: pointer; color: var(--mute); }
   .spinner { animation: none; border-top-color: var(--glow); border-right-color: var(--glow); }
   .bar span { transition: none; }
 }
+
+/* Heatmap (same level colours as the phone) */
+.heatmap { display: flex; gap: 3px; overflow-x: auto; padding: 4px 2px; }
+.heat-col { display: flex; flex-direction: column; gap: 3px; }
+.heat-cell { width: 12px; height: 12px; padding: 0; border-radius: 1px; display: block; box-sizing: border-box; border: 0; }
+.heat-cell.lv-1 { background: transparent; border: 1px solid #00ff9c66; }
+.heat-cell.lv0 { background: #0a1a12; }
+.heat-cell.lv1 { background: #065f3a; }
+.heat-cell.lv2 { background: #0aa864; }
+.heat-cell.lv3 { background: #00ff9c; }
+.heat-cell.lv4 { background: #00ff9c; box-shadow: 0 0 6px #00ff9c; }
+button.heat-cell { cursor: pointer; }
+button.heat-cell:hover:not(:disabled) { box-shadow: 0 0 6px #00ff9c; }
+.heat-wrap { margin-bottom: 16px; }
+
+/* Ask prompt, typed answer, on-this-day */
+.prompt { display: flex; align-items: center; gap: 8px; }
+.prompt-mark { color: var(--glow); font-weight: 700; }
+.prompt .field { flex: 1; }
+.cursor { display: inline-block; width: 0.6em; height: 1.1em; background: var(--glow); vertical-align: text-bottom; margin-left: 2px; animation: blink 1s steps(2, start) infinite; }
+.otd { margin-top: 12px; }
+.otd-label { color: var(--glow); font-size: 11px; letter-spacing: 0.18em; }
+@keyframes blink { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .cursor { animation: none; }
+}

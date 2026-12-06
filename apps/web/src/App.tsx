@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { DriveClient, FIELDS, type Entry, type Hit } from '@memory-journal/core';
+import { DriveClient, FIELDS, heatmapDays, localDate, onThisDay, type Entry, type Hit } from '@memory-journal/core';
 import { deriveFileKey, isCryptoError, keyIdOf } from '@memory-journal/crypto';
 import { Api, type Device } from './api';
 import { Backdrop } from './Backdrop';
+import { Heatmap, fmtDate } from './Heatmap';
+import { TypeOut } from './TypeOut';
 import { createEmbedder, type Embedder } from './embedder';
 import { startSignIn, takeRedirectResult, type GoogleTokens } from './google';
 import { ask, loadJournal, locate, unlock, type Journal, type Located, type Stage } from './journal';
@@ -249,6 +251,12 @@ function Ready({ journal, api, embedder, signOut }: { journal: Journal; api: Api
   const [tab, setTab] = useState<Tab>('ask');
   const [open, setOpen] = useState<Entry | null>(null);
   const byId = useMemo(() => new Map(journal.entries.map((e) => [e.id, e])), [journal]);
+  const openEntry = (id: string) => {
+    const e = byId.get(id);
+    if (!e) return;
+    setOpen(e);
+    setTab('entries');
+  };
   const label = (t: Tab) => (t === 'entries' ? `Entries (${journal.entries.length})` : t[0]!.toUpperCase() + t.slice(1));
   return (
     <div className="ready">
@@ -276,11 +284,12 @@ function Ready({ journal, api, embedder, signOut }: { journal: Journal; api: Api
           ))}
         </nav>
         {journal.failed > 0 && <p className="warn">{journal.failed} entries could not be verified and were skipped.</p>}
-        {tab === 'ask' && <Ask journal={journal} api={api} embedder={embedder} onOpen={(id) => setOpen(byId.get(id) ?? null)} />}
+        {tab === 'ask' && <Ask journal={journal} api={api} embedder={embedder} onOpen={openEntry} />}
         {tab === 'entries' && <Entries entries={journal.entries} onOpen={setOpen} />}
         {tab === 'heatmap' && (
           <section className="panel">
-            <p className="mute">Heatmap arrives next</p>
+            <h2>Last 52 weeks</h2>
+            <HeatmapView journal={journal} weeks={52} onOpen={openEntry} />
           </section>
         )}
         {tab === 'devices' && <Devices api={api} />}
@@ -322,6 +331,7 @@ function Ask({ journal, api, embedder, onOpen }: { journal: Journal; api: Api; e
 
   return (
     <section className="ask">
+      <HeatmapView journal={journal} weeks={26} onOpen={onOpen} />
       {!turns.length && (
         <div className="empty">
           <p className="mute">Ask anything about your days. Search runs here; only the best few snippets go to the model.</p>
@@ -342,7 +352,9 @@ function Ask({ journal, api, embedder, onOpen }: { journal: Journal; api: Api; e
               <p className="bubble them mute">Searching your journal…</p>
             ) : (
               <>
-                <p className="bubble them">{t.answer ?? (t.hits.length ? 'Here is what I found in your journal:' : "I couldn't find anything about that in your journal.")}</p>
+                <div className="panel answer">
+                  {t.answer ? <TypeOut text={t.answer} /> : t.hits.length ? 'Here is what I found in your journal:' : "I couldn't find anything about that in your journal."}
+                </div>
                 {t.error && <p className="error small">The model could not answer ({t.error}). The matching entries are below.</p>}
                 {/* Sources only as a fallback, when the model couldn't answer. */}
                 {!t.answer && t.hits.length > 0 && (
@@ -360,6 +372,7 @@ function Ask({ journal, api, embedder, onOpen }: { journal: Journal; api: Api; e
                     ))}
                   </ul>
                 )}
+                <OnThisDay journal={journal} />
               </>
             )}
           </article>
@@ -373,12 +386,49 @@ function Ask({ journal, api, embedder, onOpen }: { journal: Journal; api: Api; e
           go(q);
         }}
       >
-        <input className="field" placeholder="When did I last…" value={q} onChange={(e) => setQ(e.target.value)} maxLength={500} autoFocus />
+        <div className="prompt">
+          <span className="prompt-mark" aria-hidden>
+            {'>'}
+          </span>
+          <input className="field" aria-label="Ask your journal" placeholder="When did I last…" value={q} onChange={(e) => setQ(e.target.value)} maxLength={500} autoFocus />
+          {!q && <span className="cursor" aria-hidden />}
+        </div>
         <button className="primary" type="submit" disabled={!q.trim()}>
           Ask
         </button>
       </form>
     </section>
+  );
+}
+
+function HeatmapView({ journal, weeks, onOpen }: { journal: Journal; weeks: number; onOpen: (id: string) => void }) {
+  const days = useMemo(() => heatmapDays(journal.entries, localDate(), weeks), [journal, weeks]);
+  const moods = useMemo(() => new Map(journal.entries.map((e) => [e.id, e.mood_score])), [journal]);
+  return (
+    <div className="heat-wrap">
+      <Heatmap days={days} onOpen={onOpen} moods={moods} />
+    </div>
+  );
+}
+
+function OnThisDay({ journal }: { journal: Journal }) {
+  const hit = onThisDay(journal.entries, localDate());
+  if (hit) {
+    return (
+      <div className="panel otd">
+        <div className="otd-label">ON THIS DAY · {hit.label.toUpperCase()}</div>
+        <div className="meta">{fmtDate(hit.entry.date)}</div>
+        <p>{hit.entry.summary || hit.entry.raw_transcript.slice(0, 200)}</p>
+      </div>
+    );
+  }
+  const first = journal.entries.reduce<string>((m, e) => (!m || e.date < m ? e.date : m), '') || localDate();
+  const [y, mo, d] = first.split('-');
+  return (
+    <div className="panel otd">
+      <div className="otd-label">ON THIS DAY</div>
+      <p className="mute">No entry yet: your first one-year memory arrives {fmtDate(`${Number(y) + 1}-${mo}-${d}`)}</p>
+    </div>
   );
 }
 

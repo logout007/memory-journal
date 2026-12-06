@@ -15,6 +15,7 @@ import {
   localDate,
   openRemote,
   parseQuery,
+  readEntry,
   pullEntries,
   readKeyBundle,
   readManifest,
@@ -66,6 +67,11 @@ const saveSeq = (keyId: string, seq: number) => {
   }
 };
 
+/** Decrypted entry JSON from any app version -> full entries (missing keys defaulted), newest first. */
+export function parseEntries(raw: unknown[]): Entry[] {
+  return raw.map(readEntry).sort((a, b) => b.date.localeCompare(a.date) || b.created_at - a.created_at);
+}
+
 export interface Journal {
   entries: Entry[];
   chunks: SearchChunk[];
@@ -88,8 +94,9 @@ export async function loadJournal(
   const manifest = await readManifest(drive, where.remote, fk, keyId, readSeq(keyId));
   saveSeq(keyId, manifest.seq);
   const pulled = await pullEntries(drive, where.remote, fk, manifest, {}, (done, total) => onStage({ step: 'download', done, total }));
-  const entries = pulled.entries.map((p) => p.entry).sort((a, b) => b.date.localeCompare(a.date) || b.created_at - a.created_at);
-  const revs = new Map(pulled.entries.map((p) => [p.entry.id, p.rev]));
+  const parsed = pulled.entries.map((p) => ({ rev: p.rev, entry: readEntry(p.entry) }));
+  const entries = parseEntries(parsed.map((p) => p.entry));
+  const revs = new Map(parsed.map((p) => [p.entry.id, p.rev]));
 
   await embedder.ready((loaded, total) => onStage({ step: 'model', loaded, total }));
   const chunks: SearchChunk[] = [];

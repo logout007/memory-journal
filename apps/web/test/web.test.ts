@@ -108,3 +108,13 @@ describe('google redirect', () => {
     expect(takeRedirectResult('')).toBeNull();
   });
 });
+
+describe('journal entry parsing', () => {
+  it('turns decrypted JSON without mood_score into an entry with mood_score null', async () => {
+    const { parseEntries } = await import('../src/journal');
+    const raw = { id: 'a', date: '2026-12-01', created_at: 1, raw_transcript: 'hi' };
+    const [e] = parseEntries([raw]);
+    expect(e!.mood_score).toBeNull();
+    expect(e!.id).toBe('a');
+  });
+});
