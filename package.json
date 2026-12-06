@@ -9,9 +9,12 @@
     "build:packages": "npm run build -w @memory-journal/crypto -w @memory-journal/core",
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "postinstall": "npm run build:packages"
+    "postinstall": "patch-package && npm run build:packages"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "patch-package": "^8.0.1"
   }
 }
