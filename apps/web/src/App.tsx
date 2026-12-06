@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { DriveClient, FIELDS, type Entry, type Hit } from '@memory-journal/core';
 import { deriveFileKey, isCryptoError, keyIdOf } from '@memory-journal/crypto';
 import { Api, type Device } from './api';
+import { Backdrop } from './Backdrop';
 import { createEmbedder, type Embedder } from './embedder';
 import { startSignIn, takeRedirectResult, type GoogleTokens } from './google';
 import { ask, loadJournal, locate, unlock, type Journal, type Located, type Stage } from './journal';
@@ -112,10 +113,11 @@ export function App() {
 
   return (
     <div className="shell">
+      <Backdrop />
       <header className="top">
         <div className="brand">
           <span className="ring" aria-hidden />
-          Memory Journal
+          MEMORY//LOG
         </div>
         {phase.name !== 'signed-out' && phase.name !== 'connecting' && (
           <div className="top-actions">
@@ -128,14 +130,14 @@ export function App() {
           </div>
         )}
       </header>
-      <main className="main">
+      <main className={phase.name === 'ready' ? 'main wide' : 'main'}>
         {phase.name === 'signed-out' && <SignIn error={phase.error} />}
         {phase.name === 'connecting' && <Busy text="Checking your account and finding your journal on Drive…" />}
         {phase.name === 'locked' && <Unlock where={phase.where} error={phase.error} onUnlock={onUnlock} />}
         {phase.name === 'loading' && <Loading stage={phase.stage} />}
         {phase.name === 'ready' && embedder.current && <Ready journal={phase.journal} api={api} embedder={embedder.current} />}
         {phase.name === 'fatal' && (
-          <section className="card narrow">
+          <section className="panel narrow">
             <h1>Something went wrong</h1>
             <p className="error">{phase.error}</p>
             <button onClick={lockNow}>Start again</button>
@@ -148,7 +150,7 @@ export function App() {
 
 function SignIn({ error }: { error?: string }) {
   return (
-    <section className="card narrow hero">
+    <section className="panel narrow hero">
       <h1>Ask your past.</h1>
       <p className="mute">
         Your journal is decrypted here in this browser with your passphrase. Only your question and a few matching snippets are sent to the
@@ -165,7 +167,7 @@ function SignIn({ error }: { error?: string }) {
 
 function Busy({ text }: { text: string }) {
   return (
-    <section className="card narrow center">
+    <section className="panel narrow center">
       <div className="spinner" aria-hidden />
       <p className="mute">{text}</p>
     </section>
@@ -187,7 +189,7 @@ function Unlock({ where, error, onUnlock }: { where: Located; error?: string; on
     setBusy(false);
   };
   return (
-    <form className="card narrow" onSubmit={submit}>
+    <form className="panel narrow" onSubmit={submit}>
       <h1>Unlock</h1>
       <p className="mute">{mode === 'passphrase' ? 'Your journal passphrase. It never leaves this page.' : 'The 36-character recovery code you printed.'}</p>
       <input
@@ -229,7 +231,7 @@ function Loading({ stage }: { stage: Stage | null }) {
     pct = stage.total ? stage.done / stage.total : null;
   }
   return (
-    <section className="card narrow center">
+    <section className="panel narrow center">
       <div className="spinner" aria-hidden />
       <p className="mute">{text}</p>
       {pct !== null && (
@@ -241,26 +243,46 @@ function Loading({ stage }: { stage: Stage | null }) {
   );
 }
 
-type Tab = 'ask' | 'entries' | 'devices';
+type Tab = 'ask' | 'entries' | 'heatmap' | 'devices';
 
 function Ready({ journal, api, embedder }: { journal: Journal; api: Api; embedder: Embedder }) {
   const [tab, setTab] = useState<Tab>('ask');
   const [open, setOpen] = useState<Entry | null>(null);
   const byId = useMemo(() => new Map(journal.entries.map((e) => [e.id, e])), [journal]);
+  const label = (t: Tab) => (t === 'entries' ? `Entries (${journal.entries.length})` : t[0]!.toUpperCase() + t.slice(1));
   return (
     <div className="ready">
-      <nav className="tabs" role="tablist">
-        {(['ask', 'entries', 'devices'] as Tab[]).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'tab on' : 'tab'} onClick={() => setTab(t)}>
-            {t === 'ask' ? 'Ask' : t === 'entries' ? `Entries (${journal.entries.length})` : 'Devices'}
+      <nav className="menu" aria-label="Sections">
+        <div className="menu-brand">MEMORY//LOG</div>
+        <div className="menu-status">VAULT OPEN · LOCAL DECRYPT</div>
+        {(['ask', 'entries', 'heatmap', 'devices'] as Tab[]).map((t) => (
+          <button key={t} className={tab === t ? 'menu-item on' : 'menu-item'} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
+            {t === 'entries' ? `ENTRIES (${journal.entries.length})` : t.toUpperCase()}
           </button>
         ))}
+        <button className="menu-item lock" onClick={lockNow} title="Wipe the key and decrypted entries from this page">
+          LOCK
+        </button>
       </nav>
-      {journal.failed > 0 && <p className="warn">{journal.failed} entries could not be verified and were skipped.</p>}
-      {tab === 'ask' && <Ask journal={journal} api={api} embedder={embedder} onOpen={(id) => setOpen(byId.get(id) ?? null)} />}
-      {tab === 'entries' && <Entries entries={journal.entries} onOpen={setOpen} />}
-      {tab === 'devices' && <Devices api={api} />}
-      {open && <EntryModal entry={open} onClose={() => setOpen(null)} />}
+      <div className="content">
+        <nav className="tabs" role="tablist">
+          {(['ask', 'entries', 'heatmap', 'devices'] as Tab[]).map((t) => (
+            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'tab on' : 'tab'} onClick={() => setTab(t)}>
+              {label(t)}
+            </button>
+          ))}
+        </nav>
+        {journal.failed > 0 && <p className="warn">{journal.failed} entries could not be verified and were skipped.</p>}
+        {tab === 'ask' && <Ask journal={journal} api={api} embedder={embedder} onOpen={(id) => setOpen(byId.get(id) ?? null)} />}
+        {tab === 'entries' && <Entries entries={journal.entries} onOpen={setOpen} />}
+        {tab === 'heatmap' && (
+          <section className="panel">
+            <p className="mute">Heatmap arrives next</p>
+          </section>
+        )}
+        {tab === 'devices' && <Devices api={api} />}
+        {open && <EntryModal entry={open} onClose={() => setOpen(null)} />}
+      </div>
     </div>
   );
 }
@@ -386,7 +408,7 @@ function EntryModal({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   }, [onClose]);
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="modal card" role="dialog" aria-modal="true" aria-label={prettyDate(entry.date)} onClick={(e) => e.stopPropagation()}>
+      <div className="modal panel" role="dialog" aria-modal="true" aria-label={prettyDate(entry.date)} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{prettyDate(entry.date)}</h2>
           <button className="ghost small" onClick={onClose}>
